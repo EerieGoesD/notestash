@@ -3,6 +3,10 @@ use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 use tauri::Manager;
 
+mod licensing;
+#[cfg(target_os = "macos")]
+mod usage;
+
 /// The sync code and the address this device is signed in as. Kept in a file
 /// next to the board, not in the browser store, so clearing the app's cache
 /// does not silently sign the device out. The PASSWORD is never kept.
@@ -133,26 +137,38 @@ fn load_board(app: tauri::AppHandle) -> Result<String, String> {
 
 /// Persist the board JSON to the app data directory.
 #[tauri::command]
-fn save_board(app: tauri::AppHandle, data: String) -> Result<(), String> {
+async fn save_board(app: tauri::AppHandle, data: String) -> Result<(), String> {
+    if !licensing::has_access(&app).await {
+        return Err(licensing::TRIAL_ENDED.to_string());
+    }
     let path = board_path(&app)?;
     std::fs::write(&path, data).map_err(|e| format!("cannot save board: {}", e))
 }
 
 /// Write the board JSON to a user-chosen path (used by Export).
 #[tauri::command]
-fn export_board(path: String, data: String) -> Result<(), String> {
+async fn export_board(app: tauri::AppHandle, path: String, data: String) -> Result<(), String> {
+    if !licensing::has_access(&app).await {
+        return Err(licensing::TRIAL_ENDED.to_string());
+    }
     std::fs::write(&path, data).map_err(|e| format!("cannot export board: {}", e))
 }
 
 /// Read board JSON from a user-chosen path (used by Import).
 #[tauri::command]
-fn import_board(path: String) -> Result<String, String> {
+async fn import_board(app: tauri::AppHandle, path: String) -> Result<String, String> {
+    if !licensing::has_access(&app).await {
+        return Err(licensing::TRIAL_ENDED.to_string());
+    }
     std::fs::read_to_string(&path).map_err(|e| format!("cannot import board: {}", e))
 }
 
 /// Save a pasted image (base64) to the images folder under the given file name.
 #[tauri::command]
-fn save_image(app: tauri::AppHandle, file_name: String, data_base64: String) -> Result<(), String> {
+async fn save_image(app: tauri::AppHandle, file_name: String, data_base64: String) -> Result<(), String> {
+    if !licensing::has_access(&app).await {
+        return Err(licensing::TRIAL_ENDED.to_string());
+    }
     let dir = images_dir(&app)?;
     let bytes = general_purpose::STANDARD
         .decode(data_base64.as_bytes())
@@ -183,7 +199,10 @@ fn delete_image(app: tauri::AppHandle, file_name: String) -> Result<(), String> 
 
 /// Copy a picked file into the app's own files folder, under the given name.
 #[tauri::command]
-fn attach_file(app: tauri::AppHandle, source: String, file_name: String) -> Result<u64, String> {
+async fn attach_file(app: tauri::AppHandle, source: String, file_name: String) -> Result<u64, String> {
+    if !licensing::has_access(&app).await {
+        return Err(licensing::TRIAL_ENDED.to_string());
+    }
     let dir = files_dir(&app)?;
     let dest = dir.join(safe_name(&file_name)?);
     std::fs::copy(&source, &dest).map_err(|e| format!("cannot copy file: {}", e))
@@ -191,7 +210,10 @@ fn attach_file(app: tauri::AppHandle, source: String, file_name: String) -> Resu
 
 /// Write a pasted file (base64) into the app's files folder.
 #[tauri::command]
-fn put_file(app: tauri::AppHandle, file_name: String, data_base64: String) -> Result<(), String> {
+async fn put_file(app: tauri::AppHandle, file_name: String, data_base64: String) -> Result<(), String> {
+    if !licensing::has_access(&app).await {
+        return Err(licensing::TRIAL_ENDED.to_string());
+    }
     let dir = files_dir(&app)?;
     let bytes = general_purpose::STANDARD
         .decode(data_base64.as_bytes())
@@ -313,7 +335,11 @@ fn usage() -> (String, String) {
     {
         read_usage()
     }
-    #[cfg(not(windows))]
+    #[cfg(target_os = "macos")]
+    {
+        usage::read_usage()
+    }
+    #[cfg(not(any(windows, target_os = "macos")))]
     {
         ("n/a".to_string(), "n/a".to_string())
     }
@@ -392,11 +418,25 @@ fn cache_size(app: tauri::AppHandle) -> CacheSize {
     out
 }
 
+/// The Mac's title bar follows the app's theme, not the system's.
+#[tauri::command]
+fn set_window_theme(window: tauri::Window, theme: String) -> Result<(), String> {
+    let t = if theme == "light" { tauri::Theme::Light } else { tauri::Theme::Dark };
+    window.set_theme(Some(t)).map_err(|e| e.to_string())
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    tauri::Builder::default()
+    #[allow(unused_mut)]
+    let mut builder = tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
-        .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_dialog::init());
+    // StoreKit for the Mac App Store's trial and purchase (licensing.rs).
+    #[cfg(target_os = "macos")]
+    {
+        builder = builder.plugin(tauri_plugin_iap::init());
+    }
+    builder
         .invoke_handler(tauri::generate_handler![
             load_board,
             save_board,
@@ -416,7 +456,13 @@ pub fn run() {
             set_sync_email,
             park_conflict,
             usage,
-            cache_size
+            cache_size,
+            set_window_theme,
+            licensing::iap_status,
+            licensing::iap_price,
+            licensing::iap_start_trial,
+            licensing::iap_buy,
+            licensing::iap_restore
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

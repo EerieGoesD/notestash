@@ -13,6 +13,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { save, open } from "@tauri-apps/plugin-dialog";
 import { openPath, openUrl } from "@tauri-apps/plugin-opener";
 import "./App.css";
+import { BuyPage, isMac, PurchaseAlert, storeBuild, TRIAL_ENDED, TrialBar, usePurchase } from "./purchase";
 
 // ── Account sync ────────────────────────────────────────────────────
 // One shared service for all the apps; the name in the address keeps this
@@ -469,7 +470,7 @@ function makeFirstBoard(): Board {
           {
             id: uid(),
             title: "Welcome to NoteStash",
-            body: "Type a quick note below, hit Add, then drag cards between columns. Add more boards in the sidebar on the left, search every board from the box up top, right-click a note to give it a colored label, and paste an image into an open note to attach it.",
+            body: `Type a quick note below, hit Add, then drag cards between columns. Add more boards in the sidebar on the left, search every board from the box up top, ${isMac ? "Control-click" : "right-click"} a note to give it a colored label, and paste an image into an open note to attach it.`,
             label: "",
             images: [],
             coverX: 50,
@@ -670,6 +671,8 @@ export default function App() {
   const [colDrag, setColDrag] = useState<ColDrag | null>(null);
   const [status, setStatus] = useState<string>("");
   const [statusBad, setStatusBad] = useState(false);
+  // The Mac App Store's free trial and purchase (purchase.tsx).
+  const purchase = usePurchase();
 
   // ── Account sync ──
   const [syncCode, setSyncCode] = useState("");
@@ -741,7 +744,11 @@ export default function App() {
       // the board, so this one place covers every write.
       invoke("save_board", { data: JSON.stringify(workspace) })
         .then(refreshCache)
-        .catch(() => {});
+        .catch((e) => {
+          if (String(e).includes(TRIAL_ENDED)) {
+            window.dispatchEvent(new Event("notestash-trial-over"));
+          }
+        });
     }, 300);
     return () => clearTimeout(t);
   }, [workspace, refreshCache]);
@@ -753,7 +760,31 @@ export default function App() {
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", theme);
     localStorage.setItem("notestash.theme", theme);
+    // The Mac's title bar follows the app's theme, not the system's.
+    if (isMac) invoke("set_window_theme", { theme }).catch(() => {});
   }, [theme]);
+
+  // Going full screen on the Mac can leave the newly shown area unpainted
+  // until something forces a redraw, so one is forced on every resize.
+  useEffect(() => {
+    if (!isMac) return;
+    let queued = false;
+    const onResize = () => {
+      if (queued) return;
+      queued = true;
+      requestAnimationFrame(() => {
+        const root = document.getElementById("root");
+        if (root) {
+          root.style.display = "none";
+          void root.offsetHeight;
+          root.style.display = "";
+        }
+        queued = false;
+      });
+    };
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
   useEffect(() => {
     localStorage.setItem("notestash.sidebar", sidebarOpen ? "open" : "closed");
   }, [sidebarOpen]);
@@ -2166,6 +2197,8 @@ export default function App() {
         </div>
       </header>
 
+      <TrialBar p={purchase} />
+
       <div className="body">
         <aside className={"sidebar" + (sidebarOpen ? "" : " collapsed")}>
           <div className="sidebar-head">
@@ -2567,10 +2600,15 @@ export default function App() {
           )}
         </div>
         <div className="footer-links">
-          <a className="link-coffee" onClick={link("https://buymeacoffee.com/eeriegoesd")}>
-            Support This Project
-          </a>
-          <span className="sep">|</span>
+          {/* No outside payment link in the Mac App Store build (Guideline 3.1.1). */}
+          {!isMac && (
+            <>
+              <a className="link-coffee" onClick={link("https://buymeacoffee.com/eeriegoesd")}>
+                Support This Project
+              </a>
+              <span className="sep">|</span>
+            </>
+          )}
           <span>Made by</span>
           <a className="link-eerie" onClick={link("https://eeriegoesd.com")}>EERIE</a>
           <span className="sep">|</span>
@@ -2743,7 +2781,16 @@ export default function App() {
                 onDeleteAccount={deleteAccount}
               />
             </div>
-            <div className="modal-actions">
+            <div className={"modal-actions" + (storeBuild ? " settings-actions" : "")}>
+              {storeBuild && (
+                <button
+                  className="btn btn-ghost"
+                  disabled={purchase.busy}
+                  onClick={() => void purchase.restore(false)}
+                >
+                  Restore Purchases
+                </button>
+              )}
               <div className="spacer" />
               <button className="btn btn-accent" onClick={() => setShowSettings(false)}>
                 Done
@@ -3013,6 +3060,9 @@ export default function App() {
           onClose={() => setAdjustingCover(null)}
         />
       )}
+
+      <BuyPage p={purchase} />
+      <PurchaseAlert p={purchase} />
 
       {confirmState && (
         <ConfirmDialog
@@ -3322,8 +3372,9 @@ function CacheBreakdown({ cache }: { cache: CacheSize }) {
         ))}
       </ul>
       <p className="account-hint">
-        The web browser Windows lends this app keeps a cache of its own. That one
-        is not counted here: Windows clears it by itself.
+        {isMac
+          ? "The web view this app runs in keeps a cache of its own. That one is not counted here: macOS looks after it by itself."
+          : "The web browser Windows lends this app keeps a cache of its own. That one is not counted here: Windows clears it by itself."}
       </p>
     </div>
   );
@@ -4513,7 +4564,7 @@ function CardEditor({
           </>
         )}
         {images.length === 0 && (
-          <span className="modal-hint">Paste an image (Ctrl+V) to attach it</span>
+          <span className="modal-hint">Paste an image ({isMac ? "Cmd+V" : "Ctrl+V"}) to attach it</span>
         )}
           </div>
           <div className="modal-media-side">

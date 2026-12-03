@@ -1,0 +1,3 @@
+# The App Store purchase (StoreKit 2) needs macOS 13.
+[env]
+MACOSX_DEPLOYMENT_TARGET = "13.0"

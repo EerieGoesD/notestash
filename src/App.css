@@ -1655,3 +1655,250 @@ label.settings-row { cursor: pointer; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: #2c2c33; border-radius: 5px; }
 ::-webkit-scrollbar-thumb:hover { background: #3c3c45; }
+
+/* ── The trial bar: the one place to buy on the Mac while the app is open and
+   not bought (app-related/apple/free_trial_model.txt, A WAY TO BUY MUST
+   ALWAYS BE VISIBLE). Text on the left, the button at its label's width. ── */
+.trial-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 20px;
+  flex-shrink: 0;
+  border-bottom: 1px solid var(--border);
+  background: rgba(99, 102, 241, 0.08);
+}
+.trial-bar-text { font-size: 13px; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.trial-bar .btn { height: 30px; padding: 0 12px; font-size: 12px; font-weight: 600; white-space: nowrap; flex-shrink: 0; }
+
+/* Restore Purchases and Done in Settings: one height, one width, each on one line. */
+.settings-actions .btn { height: 32px; padding: 0 16px; min-width: 148px; white-space: nowrap; }
+
+/* The answer to a purchase from Settings or the trial bar, on top of everything. */
+.modal-overlay.purchase-alert { z-index: 310; }
+
+/* ── The purchase screens: one page covering the window
+   (app-related/apple/paywall_layout.txt). On the Mac: two columns, the app
+   and its benefits on the left; the price, the timeline and the buttons on
+   the right. ── */
+.buy-page {
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  display: flex;
+  flex-direction: column;
+  background:
+    radial-gradient(120% 55% at 50% 0%, rgba(99, 102, 241, 0.12), transparent 70%),
+    var(--bg);
+  animation: buy-page-in 0.2s ease;
+}
+@keyframes buy-page-in { from { opacity: 0; } to { opacity: 1; } }
+.buy-page-icon {
+  align-self: center;
+  width: 88px;
+  height: 88px;
+  border-radius: 26px;
+  background: var(--accent);
+  box-shadow: 0 10px 30px rgba(99, 102, 241, 0.35);
+}
+.buy-page-icon svg { display: block; width: 100%; height: 100%; }
+.buy-page-title {
+  margin: 4px 0 0;
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+  text-wrap: balance;
+  color: var(--text);
+}
+.buy-page-line {
+  margin: -6px 0 0;
+  font-size: 15px;
+  line-height: 1.45;
+  text-align: center;
+  text-wrap: balance;
+  color: var(--text-dim);
+}
+/* The amount billed: the first pricing element and the largest text on the
+   page (App Review 3.1.2(c)). */
+.buy-page-price {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 16px 18px;
+  border: 2px solid var(--accent);
+  border-radius: 16px;
+  background: rgba(99, 102, 241, 0.12);
+  text-align: center;
+}
+.buy-page-plan {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent-h);
+}
+.buy-page-price strong { font-size: 30px; font-weight: 700; line-height: 1.1; color: var(--text); }
+.buy-page-paid { font-size: 13px; color: var(--text-dim); }
+/* The start page's timeline: dots joined by a line, the first one filled. */
+.buy-page-steps { list-style: none; margin: 2px 0 0; padding: 0; }
+.buy-page-steps li { position: relative; padding: 0 0 10px 30px; }
+.buy-page-steps li:last-child { padding-bottom: 0; }
+.buy-page-steps li::before {
+  content: "";
+  position: absolute;
+  left: 3px;
+  top: 4px;
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+  background: var(--bg);
+  box-sizing: border-box;
+}
+.buy-page-steps li:first-child::before { background: var(--accent); }
+.buy-page-steps li::after {
+  content: "";
+  position: absolute;
+  left: 9px;
+  top: 20px;
+  bottom: 2px;
+  width: 2px;
+  background: var(--border);
+}
+.buy-page-steps li:last-child::after { display: none; }
+.buy-page-steps strong { display: block; font-size: 15px; font-weight: 600; color: var(--text); }
+.buy-page-steps span { display: block; font-size: 14px; line-height: 1.4; color: var(--text-dim); }
+.buy-page-benefits {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
+  overflow: hidden;
+}
+.buy-page-benefits li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  font-size: 14.5px;
+  color: var(--text);
+  white-space: nowrap;
+}
+.buy-page-benefits li + li { border-top: 1px solid var(--border); }
+.buy-page-tick {
+  flex: 0 0 24px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: rgba(99, 102, 241, 0.16);
+  color: var(--accent-h);
+  font-size: 13px;
+  font-weight: 700;
+}
+.buy-page-msg {
+  margin: 0 0 8px;
+  min-height: 20px;
+  font-size: 13px;
+  line-height: 1.5;
+  text-align: center;
+  color: var(--danger);
+}
+.buy-page-msg.note { color: var(--text-dim); }
+.buy-page-main {
+  width: 100%;
+  height: 52px;
+  border: none;
+  border-radius: 26px;
+  background: var(--accent);
+  box-shadow: 0 8px 24px rgba(99, 102, 241, 0.3);
+  color: #fff;
+  font-family: var(--font);
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.buy-page-main:disabled { opacity: 0.6; cursor: default; }
+.buy-page-small { margin: 8px 0 0; font-size: 12.5px; text-align: center; color: var(--text-dim); }
+.buy-page-restore {
+  height: 44px;
+  margin-top: 2px;
+  border: none;
+  background: none;
+  color: var(--text-dim);
+  font-family: var(--font);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.buy-page-restore:disabled { opacity: 0.5; cursor: default; }
+.buy-page-close {
+  width: 44px;
+  height: 44px;
+  border: none;
+  border-radius: 22px;
+  background: none;
+  color: var(--text-dim);
+  font-size: 18px;
+  cursor: pointer;
+}
+
+/* Centred in the window, scrolling only when the window is smaller than the page. */
+.buy-page.mac { overflow-y: auto; }
+.buy-mac {
+  margin: auto;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 380px));
+  align-items: center;
+  gap: 56px;
+  width: 100%;
+  max-width: 920px;
+  padding: 48px 40px;
+  box-sizing: border-box;
+  justify-content: center;
+}
+.buy-mac-left,
+.buy-mac-right { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.buy-mac-left { align-items: center; text-align: center; }
+.buy-mac-left .buy-page-benefits { align-self: stretch; margin-top: 8px; text-align: left; }
+/* The message hangs just under the right column, out of the flow, so a
+   two-line message never moves the button and no empty room is kept for it. */
+.buy-mac-right { position: relative; }
+.buy-mac-right .buy-page-msg {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  min-height: 0;
+  margin: 8px 0 0;
+}
+.buy-mac-right .buy-page-small { margin: -4px 0 0; }
+.buy-mac-right .buy-page-restore { margin-top: -6px; }
+.buy-page.mac .buy-page-close {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  font-size: 14px;
+}
+/* A Mac keeps the arrow pointer, with hover colours. */
+.buy-page.mac button { cursor: default; }
+.buy-page.mac .buy-page-close:hover { background: var(--surface2); color: var(--text); }
+.buy-page.mac .buy-page-main:hover:not(:disabled) { background: var(--accent-h); }
+.buy-page.mac .buy-page-restore:hover:not(:disabled) { color: var(--text); }
+@media (max-width: 800px) {
+  .buy-mac { gap: 28px; padding-left: 24px; padding-right: 24px; }
+  .buy-page.mac .buy-page-benefits li { gap: 10px; padding: 10px 12px; font-size: 13.5px; }
+}
+/* The smallest window (520 tall): less room above and below. */
+@media (max-height: 600px) {
+  .buy-mac { padding-top: 36px; padding-bottom: 16px; }
+}

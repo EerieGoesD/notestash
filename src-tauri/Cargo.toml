@@ -32,3 +32,9 @@ windows = { version = "0.61", features = [
   "Win32_System_SystemInformation",
   "Win32_System_Threading",
 ] }
+
+# The Mac: the CPU and memory readout (usage.rs) and the App Store's 7-day free
+# trial and one-time purchase (licensing.rs).
+[target.'cfg(target_os = "macos")'.dependencies]
+libc = "0.2"
+tauri-plugin-iap = "0.9"
