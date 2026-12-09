@@ -3,6 +3,7 @@
 //! Never the whole machine. Windows has its own in lib.rs.
 
 /// macOS: proc_pid_rusage on our own pid, works inside the App Sandbox.
+#[cfg(target_os = "macos")]
 pub fn read_usage() -> (String, String) {
     use std::sync::Mutex;
     use std::time::Instant;
@@ -53,6 +54,7 @@ pub fn read_usage() -> (String, String) {
     }
 }
 
+#[cfg(target_os = "macos")]
 fn total_memory() -> Option<u64> {
     let mut total: u64 = 0;
     let mut len = std::mem::size_of::<u64>();
@@ -69,5 +71,72 @@ fn total_memory() -> Option<u64> {
         Some(total)
     } else {
         None
+    }
+}
+
+/// Android: the same two numbers from three libc calls and one line of /proc.
+/// getrusage gives the processor time, the resident pages in /proc/self/statm
+/// give the memory, sysinfo gives the phone's total memory. All of it reads the
+/// app's own process; no permission is involved.
+#[cfg(target_os = "android")]
+pub fn read_usage() -> (String, String) {
+    use std::time::Instant;
+
+    static LAST: std::sync::Mutex<Option<(u64, Instant)>> = std::sync::Mutex::new(None);
+
+    unsafe {
+        let mut ru: libc::rusage = std::mem::zeroed();
+        let cpu = if libc::getrusage(libc::RUSAGE_SELF, &mut ru) == 0 {
+            // timeval is seconds and MICROseconds; both go to nanoseconds.
+            let nanos = |t: libc::timeval| {
+                t.tv_sec as u64 * 1_000_000_000 + t.tv_usec as u64 * 1_000
+            };
+            let busy = nanos(ru.ru_utime) + nanos(ru.ru_stime);
+            let now = Instant::now();
+            let cores = libc::sysconf(libc::_SC_NPROCESSORS_ONLN).max(1) as f64;
+
+            let mut last = LAST.lock().ok();
+            let share = match last.as_ref().and_then(|slot| slot.as_ref()) {
+                Some((was_busy, was_at)) => {
+                    let elapsed = now.duration_since(*was_at).as_secs_f64();
+                    if elapsed <= 0.0 {
+                        0.0
+                    } else {
+                        let spent = busy.saturating_sub(*was_busy) as f64 / 1_000_000_000.0;
+                        (spent / elapsed / cores * 100.0).clamp(0.0, 100.0)
+                    }
+                }
+                None => 0.0,
+            };
+            if let Some(slot) = last.as_mut() {
+                **slot = Some((busy, now));
+            }
+            format!("{:.1}%", share)
+        } else {
+            "n/a".to_string()
+        };
+
+        // statm is "size resident shared ..." in pages. The page size comes
+        // from the phone: newer ones can run 16 KB pages.
+        let page = libc::sysconf(libc::_SC_PAGESIZE).max(1) as u64;
+        let resident = std::fs::read_to_string("/proc/self/statm")
+            .ok()
+            .and_then(|s| s.split_whitespace().nth(1)?.parse::<u64>().ok())
+            .map_or(0, |pages| pages * page);
+
+        let mut si: libc::sysinfo = std::mem::zeroed();
+        let total = if libc::sysinfo(&mut si) == 0 {
+            si.totalram as u64 * (si.mem_unit as u64).max(1)
+        } else {
+            0
+        };
+
+        let ram = if resident > 0 && total > 0 {
+            format!("{:.1}%", resident as f64 / total as f64 * 100.0)
+        } else {
+            "n/a".to_string()
+        };
+
+        (cpu, ram)
     }
 }

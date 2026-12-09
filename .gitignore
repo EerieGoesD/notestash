@@ -23,3 +23,9 @@ msix-dist
 *.njsproj
 *.sln
 *.sw?
+
+# Android signing: the upload key and its passwords never go into git.
+keystore.properties
+key.properties
+*.jks
+*.keystore

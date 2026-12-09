@@ -3,9 +3,35 @@ use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 use tauri::Manager;
 
+// The Mac App Store's trial and purchase, or Google Play's on Android.
+#[cfg(not(target_os = "android"))]
 mod licensing;
-#[cfg(target_os = "macos")]
+#[cfg(target_os = "android")]
+#[path = "licensing_android.rs"]
+mod licensing;
+#[cfg(any(target_os = "macos", target_os = "android"))]
 mod usage;
+
+/// Where the app keeps its own files. On Android the app's data folder also
+/// holds the web view's own data and caches, so the app's files go in its
+/// "files" folder: the size readout then counts them and nothing else.
+#[cfg(target_os = "android")]
+pub(crate) fn data_dir(app: &tauri::AppHandle) -> PathBuf {
+    let dir = app.path().app_data_dir().expect("no app data folder").join("files");
+    std::fs::create_dir_all(&dir).ok();
+    dir
+}
+
+/// The same folder, as a Result for the commands that report a failure.
+fn data_root(app: &tauri::AppHandle) -> Result<PathBuf, String> {
+    let dir = app
+        .path()
+        .app_data_dir()
+        .map_err(|e| format!("cannot resolve app data dir: {}", e))?;
+    #[cfg(target_os = "android")]
+    let dir = dir.join("files");
+    Ok(dir)
+}
 
 /// The sync code and the address this device is signed in as. Kept in a file
 /// next to the board, not in the browser store, so clearing the app's cache
@@ -22,10 +48,7 @@ struct SyncConfig {
 }
 
 fn sync_config_path(app: &tauri::AppHandle) -> Result<PathBuf, String> {
-    let dir = app
-        .path()
-        .app_data_dir()
-        .map_err(|e| format!("cannot resolve app data dir: {}", e))?;
+    let dir = data_root(app)?;
     std::fs::create_dir_all(&dir).map_err(|e| format!("cannot create app data dir: {}", e))?;
     Ok(dir.join("sync.json"))
 }
@@ -85,20 +108,14 @@ fn park_conflict(app: tauri::AppHandle, data: String) -> Result<String, String> 
 /// Resolve the path to the board file inside the app data directory,
 /// creating the directory if it does not exist yet.
 fn board_path(app: &tauri::AppHandle) -> Result<PathBuf, String> {
-    let dir = app
-        .path()
-        .app_data_dir()
-        .map_err(|e| format!("cannot resolve app data dir: {}", e))?;
+    let dir = data_root(app)?;
     std::fs::create_dir_all(&dir).map_err(|e| format!("cannot create app data dir: {}", e))?;
     Ok(dir.join("board.json"))
 }
 
 /// Resolve (and create) the folder where pasted note images are kept.
 fn images_dir(app: &tauri::AppHandle) -> Result<PathBuf, String> {
-    let dir = app
-        .path()
-        .app_data_dir()
-        .map_err(|e| format!("cannot resolve app data dir: {}", e))?
+    let dir = data_root(app)?
         .join("images");
     std::fs::create_dir_all(&dir).map_err(|e| format!("cannot create images dir: {}", e))?;
     Ok(dir)
@@ -106,10 +123,7 @@ fn images_dir(app: &tauri::AppHandle) -> Result<PathBuf, String> {
 
 /// Resolve (and create) the folder where attached PDFs are kept.
 fn files_dir(app: &tauri::AppHandle) -> Result<PathBuf, String> {
-    let dir = app
-        .path()
-        .app_data_dir()
-        .map_err(|e| format!("cannot resolve app data dir: {}", e))?
+    let dir = data_root(app)?
         .join("files");
     std::fs::create_dir_all(&dir).map_err(|e| format!("cannot create files dir: {}", e))?;
     Ok(dir)
@@ -151,7 +165,27 @@ async fn export_board(app: tauri::AppHandle, path: String, data: String) -> Resu
     if !licensing::has_access(&app).await {
         return Err(licensing::TRIAL_ENDED.to_string());
     }
-    std::fs::write(&path, data).map_err(|e| format!("cannot export board: {}", e))
+    tauri::async_runtime::spawn_blocking(move || {
+        // Android: the save box hands back a content:// address, which only
+        // the fs plugin's own door can open.
+        #[cfg(target_os = "android")]
+        {
+            use std::io::Write;
+            use tauri_plugin_fs::{FilePath, FsExt, OpenOptions};
+            let file = path.parse::<FilePath>().map_err(|e| e.to_string())?;
+            let mut opts = OpenOptions::new();
+            opts.write(true).truncate(true);
+            let mut f = app.fs().open(file, opts).map_err(|e| format!("cannot export board: {}", e))?;
+            f.write_all(data.as_bytes()).map_err(|e| format!("cannot export board: {}", e))
+        }
+        #[cfg(not(target_os = "android"))]
+        {
+            let _ = &app;
+            std::fs::write(&path, data).map_err(|e| format!("cannot export board: {}", e))
+        }
+    })
+    .await
+    .map_err(|e| e.to_string())?
 }
 
 /// Read board JSON from a user-chosen path (used by Import).
@@ -160,7 +194,21 @@ async fn import_board(app: tauri::AppHandle, path: String) -> Result<String, Str
     if !licensing::has_access(&app).await {
         return Err(licensing::TRIAL_ENDED.to_string());
     }
-    std::fs::read_to_string(&path).map_err(|e| format!("cannot import board: {}", e))
+    tauri::async_runtime::spawn_blocking(move || {
+        #[cfg(target_os = "android")]
+        {
+            use tauri_plugin_fs::{FilePath, FsExt};
+            let file = path.parse::<FilePath>().map_err(|e| e.to_string())?;
+            app.fs().read_to_string(file).map_err(|e| format!("cannot import board: {}", e))
+        }
+        #[cfg(not(target_os = "android"))]
+        {
+            let _ = &app;
+            std::fs::read_to_string(&path).map_err(|e| format!("cannot import board: {}", e))
+        }
+    })
+    .await
+    .map_err(|e| e.to_string())?
 }
 
 /// Save a pasted image (base64) to the images folder under the given file name.
@@ -335,11 +383,11 @@ fn usage() -> (String, String) {
     {
         read_usage()
     }
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", target_os = "android"))]
     {
         usage::read_usage()
     }
-    #[cfg(not(any(windows, target_os = "macos")))]
+    #[cfg(not(any(windows, target_os = "macos", target_os = "android")))]
     {
         ("n/a".to_string(), "n/a".to_string())
     }
@@ -381,7 +429,7 @@ fn folder_size(p: &std::path::Path) -> u64 {
 /// else, and the user cannot do anything about it.
 #[tauri::command]
 fn cache_size(app: tauri::AppHandle) -> CacheSize {
-    let dir = match app.path().app_data_dir() {
+    let dir = match data_root(&app) {
         Ok(dir) => dir,
         Err(_) => return CacheSize::default(),
     };
@@ -419,10 +467,99 @@ fn cache_size(app: tauri::AppHandle) -> CacheSize {
 }
 
 /// The Mac's title bar follows the app's theme, not the system's.
+#[cfg(not(target_os = "android"))]
 #[tauri::command]
 fn set_window_theme(window: tauri::Window, theme: String) -> Result<(), String> {
     let t = if theme == "light" { tauri::Theme::Light } else { tauri::Theme::Dark };
     window.set_theme(Some(t)).map_err(|e| e.to_string())
+}
+
+/// On Android the frame is the strips behind the status bar and the navigation
+/// bar. MainActivity paints them in the page's colour and flips their icons
+/// dark or light; left alone, light-mode icons vanish on a light strip.
+#[cfg(target_os = "android")]
+#[tauri::command]
+fn set_window_theme(webview: tauri::Webview, theme: String) -> Result<(), String> {
+    let light = theme == "light";
+    webview
+        .with_webview(move |platform| {
+            platform.jni_handle().exec(move |env, activity, _webview| {
+                let arg = jni::objects::JValue::Bool(light as jni::sys::jboolean);
+                if env.call_method(activity, "setAppTheme", "(Z)V", &[arg]).is_err() {
+                    let _ = env.exception_clear();
+                }
+            });
+        })
+        .map_err(|e| e.to_string())
+}
+
+/// Opens an attached PDF in the phone's own PDF app. The file sits in the
+/// app's private folder, which no other app can read, so MainActivity hands
+/// it over through the app's file provider with leave to read it.
+#[cfg(target_os = "android")]
+#[tauri::command]
+fn open_attached(
+    webview: tauri::Webview,
+    app: tauri::AppHandle,
+    file_name: String,
+    label: Option<String>,
+) -> Result<(), String> {
+    use tauri::Manager;
+    let stored = files_dir(&app)?.join(safe_name(&file_name)?);
+    if !stored.exists() {
+        return Err("file not found".to_string());
+    }
+    // The PDF app shows the file's name as its title, and the stored name is a
+    // string of letters and numbers. So it gets a copy under the name the
+    // person knows, in a folder that is emptied each time.
+    let mut path = stored.clone();
+    let shown: String = label
+        .unwrap_or_default()
+        .chars()
+        .filter(|c| !matches!(c, '/' | '\\' | ':' | '*' | '?' | '"' | '<' | '>' | '|') && !c.is_control())
+        .collect();
+    let shown = shown.trim().trim_start_matches('.').to_string();
+    if !shown.is_empty() {
+        if let Ok(cache) = app.path().app_cache_dir() {
+            let dir = cache.join("open");
+            let _ = std::fs::remove_dir_all(&dir);
+            if std::fs::create_dir_all(&dir).is_ok() {
+                let name = if shown.to_lowercase().ends_with(".pdf") { shown } else { format!("{shown}.pdf") };
+                let copy = dir.join(name);
+                if std::fs::copy(&stored, &copy).is_ok() {
+                    path = copy;
+                }
+            }
+        }
+    }
+    let path = path.to_string_lossy().to_string();
+    webview
+        .with_webview(move |platform| {
+            platform.jni_handle().exec(move |env, activity, _webview| {
+                let mut call = || -> jni::errors::Result<()> {
+                    let p = env.new_string(&path)?;
+                    let mime = env.new_string("application/pdf")?;
+                    env.call_method(
+                        activity,
+                        "viewPrivateFile",
+                        "(Ljava/lang/String;Ljava/lang/String;)V",
+                        &[jni::objects::JValue::Object(&p), jni::objects::JValue::Object(&mime)],
+                    )?;
+                    Ok(())
+                };
+                if call().is_err() {
+                    let _ = env.exception_clear();
+                }
+            });
+        })
+        .map_err(|e| e.to_string())
+}
+
+/// The desktop opens an attached PDF from the page (the opener plugin).
+#[cfg(not(target_os = "android"))]
+#[tauri::command]
+fn open_attached(_file_name: String, _label: Option<String>) -> Result<(), String> {
+    Err("not used on this platform".to_string())
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -435,6 +572,14 @@ pub fn run() {
     #[cfg(target_os = "macos")]
     {
         builder = builder.plugin(tauri_plugin_iap::init());
+    }
+    // Google Play's purchase, and the fs plugin, which is the only way to
+    // write to the address Android's save box hands back.
+    #[cfg(target_os = "android")]
+    {
+        builder = builder
+            .plugin(tauri_plugin_iap::init())
+            .plugin(tauri_plugin_fs::init());
     }
     builder
         .invoke_handler(tauri::generate_handler![
@@ -458,6 +603,7 @@ pub fn run() {
             usage,
             cache_size,
             set_window_theme,
+            open_attached,
             licensing::iap_status,
             licensing::iap_price,
             licensing::iap_start_trial,

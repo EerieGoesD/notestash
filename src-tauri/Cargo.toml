@@ -1,6 +1,6 @@
 [package]
 name = "notestash"
-version = "0.1.0"
+version = "1.0.3"
 description = "A fast, local note board"
 authors = ["EERIE"]
 edition = "2021"
@@ -38,3 +38,15 @@ windows = { version = "0.61", features = [
 [target.'cfg(target_os = "macos")'.dependencies]
 libc = "0.2"
 tauri-plugin-iap = "0.9"
+
+# Android (Google Play): the purchase, the calls into MainActivity (system
+# bars, opening a PDF), the usage line, writing a backup where the user chose,
+# and the free trial's start date, which lives on the EERIE Worker keyed by a
+# hash of the phone's Android ID so a reinstall cannot restart it.
+[target.'cfg(target_os = "android")'.dependencies]
+tauri-plugin-iap = "0.9"
+tauri-plugin-fs = "2"
+jni = "0.21"
+ureq = "3"
+sha2 = "0.10"
+libc = "0.2"

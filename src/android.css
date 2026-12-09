@@ -1,0 +1,843 @@
+/* ════════════════════════════════════════════════════════════════════
+   The Google Play build's phone layout. Every rule is under html.android
+   (set by public/platform.js before the first render), so the desktop
+   window is exactly what it was. Rules: app_related/android/android_ui.txt
+   and android_user-experience.txt; the palette is tauri2/tauri_ui.txt 5.
+   ════════════════════════════════════════════════════════════════════ */
+html.android {
+  --bg: #111113;
+  --bg-rgb: 17, 17, 19;
+  --surface: #1c1c1f;
+  --surface2: #2a2a2e;
+  --side: #17171a;
+  --sheet: #1c1c1f;
+  --sheet-rgb: 28, 28, 31;
+  --group: #2a2a2e;
+  --fill: rgba(118, 118, 128, 0.24);
+  --field: rgba(118, 118, 128, 0.18);
+  --sep: rgba(255, 255, 255, 0.08);
+  --border: rgba(255, 255, 255, 0.08);
+  --label: #ececf1;
+  --label-2: rgba(235, 235, 245, 0.62);
+  --label-3: rgba(235, 235, 245, 0.34);
+  --text: #ececf1;
+  --text-dim: rgba(235, 235, 245, 0.62);
+  --accent: #5e5ce6;
+  --accent-h: #8f8dff;
+  --accent-rgb: 94, 92, 230;
+  --accent-text: #8f8dff;
+  --tint-bg: rgba(94, 92, 230, 0.24);
+  --danger: #ff5a52;
+  --danger-h: #ff5a52;
+  --glass-solid: #2a2a2e;
+  --glass-border: rgba(255, 255, 255, 0.1);
+  --glass-hi: rgba(255, 255, 255, 0.08);
+  --scrim: rgba(0, 0, 0, 0.6);
+  --inverse-bg: #ececf1;
+  --inverse-text: #111113;
+  --switch-off: rgba(120, 120, 128, 0.36);
+  --coffee: #facc15;
+  --radius: 22px;
+  --font: Roboto, system-ui, sans-serif;
+  --mono: "Roboto Mono", monospace;
+}
+html.android[data-theme="light"] {
+  --bg: #f2f2f7;
+  --bg-rgb: 242, 242, 247;
+  --surface: #ffffff;
+  --surface2: #f2f2f7;
+  --side: #e8e8ee;
+  --sheet: #f2f2f7;
+  --sheet-rgb: 242, 242, 247;
+  --group: #ffffff;
+  --fill: rgba(118, 118, 128, 0.12);
+  --field: rgba(118, 118, 128, 0.12);
+  --sep: rgba(60, 60, 67, 0.13);
+  --border: rgba(60, 60, 67, 0.13);
+  --label: #1c1c1e;
+  --label-2: rgba(60, 60, 67, 0.74);
+  --label-3: rgba(60, 60, 67, 0.32);
+  --text: #1c1c1e;
+  --text-dim: rgba(60, 60, 67, 0.74);
+  --accent: #5856d6;
+  --accent-h: #5856d6;
+  --accent-rgb: 88, 86, 214;
+  --accent-text: #5856d6;
+  --tint-bg: rgba(88, 86, 214, 0.13);
+  --danger: #d70015;
+  --danger-h: #d70015;
+  --glass-solid: #ffffff;
+  --glass-border: rgba(0, 0, 0, 0.07);
+  --glass-hi: rgba(255, 255, 255, 0.9);
+  --scrim: rgba(0, 0, 0, 0.32);
+  --inverse-bg: #1c1c1e;
+  --inverse-text: #f2f2f7;
+  --switch-off: rgba(120, 120, 128, 0.2);
+  --coffee: #b45309;
+}
+
+@keyframes a-fade-in { from { opacity: 0; } }
+@keyframes a-sheet-up { from { transform: translateY(100%); } }
+@keyframes a-snack-in { from { opacity: 0; transform: translateY(16px); } 40% { opacity: 1; } }
+@keyframes a-card-in { from { opacity: 0; transform: translateY(12px); } }
+@keyframes a-pop { from { opacity: 0; transform: scale(0.6); } 50% { opacity: 1; } }
+
+/* The browser's own tap square off; every pressed item has its own look
+   (tauri_ui.txt 7b). */
+html.android, html.android * { -webkit-tap-highlight-color: transparent; }
+html.android body { font-size: 15px; -webkit-font-smoothing: antialiased; }
+html.android .app { background: var(--bg); }
+
+/* Desktop-only parts. */
+html.android .topbar,
+html.android .add-fab,
+html.android .column-head,
+html.android .column-add,
+html.android .composer,
+html.android .card-copy,
+html.android .archive-head h2,
+html.android .modal-hint.paste-hint { display: none; }
+
+/* ── Top bar: the boards button, the open board's name, search, theme and
+      Settings ── */
+html.android .a-top {
+  flex-shrink: 0;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  column-gap: 10px;
+  padding: 10px 12px 6px 12px;
+  background: var(--bg);
+}
+.a-title { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.a-title h1 {
+  margin: 0 0 -0.12em;
+  padding-bottom: 0.12em;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+  color: var(--label);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.a-meta {
+  font-size: 13px;
+  color: var(--label-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.a-round {
+  position: relative;
+  width: 40px;
+  height: 40px;
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--label);
+  font: inherit;
+  cursor: pointer;
+  transition: background-color 0.15s, transform 0.2s;
+}
+.a-round svg { display: block; }
+.a-round::after { content: ""; position: absolute; inset: -4px; }
+.a-round:active { background: var(--fill); transform: scale(0.92); }
+.a-round.filled { background: var(--fill); }
+.a-round.danger { color: var(--danger); }
+.a-round:disabled { opacity: 0.35; }
+.a-capsule { display: flex; align-items: center; height: 40px; border-radius: 20px; background: var(--fill); }
+.a-capsule .a-round::after { inset: -4px 0; }
+
+/* ── The columns as tabs ── */
+.a-tabs { flex-shrink: 0; display: flex; align-items: center; gap: 8px; padding: 6px 12px 8px 16px; background: var(--bg); }
+.a-tabs-scroll {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 6px 0;
+  margin: -6px 0;
+}
+.a-tabs-scroll::-webkit-scrollbar { display: none; }
+.a-tab {
+  position: relative;
+  flex: 0 0 auto;
+  height: 36px;
+  max-width: 220px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 14px;
+  border: none;
+  border-radius: 18px;
+  background: var(--fill);
+  color: var(--label-2);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.25s, color 0.25s, transform 0.2s;
+}
+.a-tab::after { content: ""; position: absolute; inset: -6px 0; }
+.a-tab:active { transform: scale(0.96); }
+.a-tab.on { background: var(--tint-bg); color: var(--accent-text); }
+.a-tab-name { overflow: hidden; text-overflow: ellipsis; }
+.a-tab-n { font-weight: 500; opacity: 0.75; }
+.a-tab.a-tab-add { width: 36px; padding: 0; justify-content: center; color: var(--label); }
+
+/* ── The board: one column to a page, swiped sideways ── */
+html.android .body { background: var(--bg); }
+html.android .board {
+  padding: 0;
+  gap: 0;
+  align-items: stretch;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  cursor: default;
+  position: relative;
+}
+html.android .board::-webkit-scrollbar { display: none; }
+/* While a note is carried the page follows the finger, not the snap. */
+html.android .board.is-card-drag { scroll-snap-type: none; }
+html.android .column {
+  flex: 0 0 100%;
+  max-height: none;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+html.android .column.is-drop { background: transparent; }
+html.android .cards { padding: 4px 16px 104px; }
+html.android .card {
+  background: var(--surface);
+  border: none;
+  border-radius: 16px;
+  padding: 14px 16px;
+  margin-bottom: 10px;
+  touch-action: pan-x pan-y;
+  transition: background-color 0.15s, opacity 0.2s;
+  animation: a-card-in 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+html.android[data-theme="light"] .card { box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05); }
+html.android .card:active { background: var(--surface2); }
+html.android .card-title { font-size: 16px; font-weight: 500; line-height: 1.35; }
+html.android .card-body { margin-top: 4px; font-size: 14px; line-height: 1.45; -webkit-line-clamp: 3; }
+html.android .card-cover-wrap { height: 160px; border-radius: 10px; margin-bottom: 10px; }
+html.android .card-chip { font-size: 12px; padding: 2px 10px; border-radius: 99px; }
+html.android .card-ghost .card { animation: none; box-shadow: 0 14px 34px rgba(0, 0, 0, 0.4); }
+html.android .drop-line { margin: 0 0 10px; height: 3px; }
+.a-empty { margin: 56px 24px 0; text-align: center; font-size: 15px; line-height: 1.5; color: var(--label-2); }
+.a-empty strong { display: block; margin-bottom: 4px; font-size: 17px; font-weight: 600; color: var(--label); }
+.a-empty.a-empty-board { flex: 0 0 calc(100% - 48px); }
+.a-empty .a-btn { margin-top: 18px; padding: 0 24px; }
+
+/* ── Adding: the round button ── */
+.a-fab {
+  position: fixed;
+  right: 16px;
+  bottom: 64px;
+  z-index: 60;
+  width: 56px;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 16px;
+  background: var(--accent);
+  color: #fff;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+  cursor: pointer;
+  transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1), filter 0.15s;
+  animation: a-pop 0.36s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.a-fab:active { filter: brightness(1.15); }
+.app.snack-on .a-fab { transform: translateY(-64px); }
+
+/* ── Footer: the usage line and "Made by EERIE", nothing else ── */
+html.android .global-footer {
+  height: 48px;
+  padding: 0 14px;
+  gap: 12px;
+  background: var(--bg);
+  border-top: 0.5px solid var(--sep);
+}
+.a-usage { min-width: 0; font-size: 12px; color: var(--label-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.a-made {
+  flex: 0 0 auto;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  margin-left: auto;
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--accent-text);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.a-made:active { opacity: 0.6; }
+
+/* ── The boards: a drawer from the left ── */
+html.android .sidebar,
+html.android .sidebar.collapsed {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 92;
+  width: min(304px, 84vw);
+  background: var(--side);
+  border: none;
+  transform: translateX(-104%);
+  transition: transform 0.36s cubic-bezier(0.32, 0.72, 0, 1);
+}
+html.android .sidebar.open { transform: none; box-shadow: 12px 0 40px rgba(0, 0, 0, 0.35); }
+.a-scrim { position: fixed; inset: 0; z-index: 91; background: var(--scrim); animation: a-fade-in 0.25s ease; }
+html.android .sidebar-head { padding: 14px 12px 6px 20px; }
+html.android .sidebar-title { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; text-transform: none; color: var(--label); }
+html.android .sidebar-head-tools { gap: 4px; }
+html.android .sidebar .icon-btn { position: relative; width: 40px; height: 40px; border-radius: 50%; color: var(--label); }
+html.android .sidebar .icon-btn::after { content: ""; position: absolute; inset: -4px; }
+html.android .sidebar .icon-btn:active { background: var(--fill); }
+html.android .board-search-wrap { padding: 6px 12px 8px; }
+html.android .board-search {
+  width: 100%;
+  height: 48px;
+  padding: 0 18px;
+  border: none;
+  border-radius: 24px;
+  background: var(--field);
+  color: var(--label);
+  font-family: var(--font);
+  font-size: 16px;
+  outline: none;
+}
+html.android .board-search:focus { box-shadow: inset 0 0 0 1.5px var(--accent); }
+html.android .board-list { padding: 0 8px; gap: 2px; }
+html.android .board-item {
+  min-height: 52px;
+  padding: 0 6px 0 14px;
+  gap: 12px;
+  border-radius: 14px;
+  color: var(--label);
+  font-size: 16px;
+}
+html.android .board-item:active { background: var(--fill); }
+html.android .board-item.active { background: var(--tint-bg); color: var(--accent-text); }
+html.android .board-item .board-name { font-size: 16px; }
+html.android .board-item .board-tools { display: none; }
+html.android .board-item.active .board-tools { display: flex; opacity: 1; gap: 0; }
+html.android .board-tool { width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; border-radius: 50%; color: var(--label); }
+html.android .board-tool.del { color: var(--danger); }
+html.android .board-tool:active { background: var(--fill); }
+html.android .board-rename { height: 40px; font-size: 16px; border-radius: 12px; }
+html.android .board-icon { display: flex; width: 24px; justify-content: center; color: var(--label-2); }
+html.android .sidebar-bottom { padding: 8px 8px 12px; border-top: 0.5px solid var(--sep); }
+html.android .sidebar-bottom .board-item { padding-left: 12px; }
+html.android .danger-entry { color: var(--danger); }
+html.android .board-item .count,
+html.android .board-search-empty { font-size: 13px; }
+html.android .sort-menu { top: 44px; width: 208px; padding: 6px; border: none; border-radius: 16px; background: var(--group); }
+html.android .context-menu { border: none; border-radius: 16px; background: var(--group); padding: 6px; }
+html.android .context-menu-open,
+html.android .context-menu-delete {
+  min-height: 48px;
+  padding: 0 14px;
+  border-radius: 10px;
+  font-family: var(--font);
+  font-size: 15px;
+  text-align: left;
+}
+html.android .context-menu-open:active { background: var(--fill); }
+
+/* ── Sheets: up from the bottom, over a scrim that takes the tap ── */
+.a-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: flex-end;
+  background: var(--scrim);
+  animation: a-fade-in 0.2s ease;
+}
+.a-sheet {
+  width: 100%;
+  max-height: calc(100% - 40px);
+  overflow-y: auto;
+  overflow-x: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 10px 16px 16px;
+  border-radius: 28px 28px 0 0;
+  background: var(--sheet);
+  animation: a-sheet-up 0.4s cubic-bezier(0.32, 0.72, 0, 1);
+}
+.a-sheet.tall { max-height: calc(100% - 12px); }
+.a-sheet > * { flex-shrink: 0; }
+.a-sheet::before { content: ""; align-self: center; width: 32px; height: 4px; border-radius: 2px; background: var(--label-3); }
+.a-sheet-head {
+  position: sticky;
+  top: -10px;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: -12px -16px -4px;
+  padding: 16px 16px 6px;
+  background: var(--sheet);
+}
+.a-sheet-title {
+  min-width: 0;
+  margin: 0 0 -0.12em;
+  padding-bottom: 0.12em;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--label);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.a-close {
+  position: relative;
+  width: 40px;
+  height: 40px;
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0.5px solid var(--glass-border);
+  border-radius: 50%;
+  background: var(--glass-solid);
+  box-shadow: inset 0 0.5px 0 var(--glass-hi), 0 1px 3px rgba(0, 0, 0, 0.14);
+  color: var(--label);
+  cursor: pointer;
+  transition: transform 0.2s;
+}
+.a-close::after { content: ""; position: absolute; inset: -4px; }
+.a-close:active { transform: scale(0.9); }
+.a-group-title { margin: 4px 4px -8px; font-size: 15px; font-weight: 600; color: var(--label); }
+.a-group-note { margin: -8px 4px 0; font-size: 13px; line-height: 1.4; color: var(--label-2); }
+.a-group { border-radius: 16px; background: var(--group); overflow: hidden; }
+.a-group.pad { padding: 14px 16px; }
+.a-row {
+  position: relative;
+  width: 100%;
+  min-height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 16px;
+  border: none;
+  background: transparent;
+  color: var(--label);
+  font: inherit;
+  text-align: left;
+}
+.a-row + .a-row::before { content: ""; position: absolute; top: 0; left: 16px; right: 0; height: 0.5px; background: var(--sep); }
+label.a-row:active, button.a-row:active { background: var(--fill); }
+button.a-row { cursor: pointer; }
+button.a-row:disabled { opacity: 0.4; }
+.a-row-text { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.a-row-label { font-size: 15px; }
+.a-row-desc { font-size: 13px; line-height: 1.4; color: var(--label-2); }
+.a-row.danger .a-row-label { color: var(--danger); }
+.a-row.coffee .a-row-label { color: var(--coffee); font-weight: 600; }
+.a-row-end { flex: 0 0 auto; display: flex; align-items: center; color: var(--label-3); }
+.a-row-value { flex: 0 0 auto; font-size: 15px; color: var(--label-2); }
+.a-row select {
+  flex: 0 0 auto;
+  max-width: 190px;
+  height: 48px;
+  padding: 0 34px 0 16px;
+  border: none;
+  border-radius: 24px;
+  -webkit-appearance: none;
+  appearance: none;
+  background: var(--field)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%238e8e98' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+    no-repeat right 14px center / 10px 6px;
+  color: var(--label);
+  font-family: var(--font);
+  font-size: 16px;
+  text-overflow: ellipsis;
+  outline: none;
+}
+.a-row:has(select) { padding-top: 2px; padding-bottom: 2px; }
+.a-switch {
+  -webkit-appearance: none;
+  appearance: none;
+  position: relative;
+  flex: 0 0 auto;
+  width: 46px;
+  height: 28px;
+  margin: 0;
+  border-radius: 14px;
+  background: var(--switch-off);
+  cursor: pointer;
+  transition: background-color 0.25s ease;
+}
+.a-switch::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.22);
+  transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.a-switch:checked { background: var(--accent); }
+.a-switch:checked::after { transform: translateX(18px); }
+.a-input {
+  width: 100%;
+  height: 56px;
+  padding: 0 16px;
+  border: none;
+  border-radius: 16px;
+  background: var(--field);
+  color: var(--label);
+  font-family: var(--font);
+  font-size: 16px;
+  outline: none;
+  -webkit-user-select: text;
+  user-select: text;
+}
+textarea.a-input { height: auto; min-height: 96px; padding: 14px 16px; line-height: 1.45; resize: none; }
+.a-input:focus { box-shadow: inset 0 0 0 1.5px var(--accent); }
+.a-input::placeholder { color: var(--label-2); }
+.a-actions { display: flex; gap: 10px; }
+.a-btn {
+  height: 48px;
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 12px;
+  border: none;
+  border-radius: 24px;
+  background: var(--fill);
+  color: var(--label);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: transform 0.2s, opacity 0.2s;
+}
+.a-actions .a-btn { flex: 1 1 0; }
+.a-btn:active { transform: scale(0.97); }
+.a-btn.accent { background: var(--accent); color: #fff; }
+.a-btn.danger { color: var(--danger); }
+.a-btn:disabled { opacity: 0.4; }
+.a-seg { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); height: 48px; padding: 3px; border-radius: 24px; background: var(--fill); }
+.a-seg button {
+  border: none;
+  border-radius: 21px;
+  background: none;
+  color: var(--label-2);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.25s, color 0.25s;
+}
+.a-seg button.on { background: var(--glass-solid); color: var(--label); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.16); }
+
+/* ── The note at the bottom, over everything but the purchase pages ── */
+.a-snack {
+  position: fixed;
+  left: 16px;
+  right: 16px;
+  bottom: 64px;
+  z-index: 170;
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  padding: 8px 20px;
+  border-radius: 24px;
+  background: var(--inverse-bg);
+  color: var(--inverse-text);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.35;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+  animation: a-snack-in 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.a-snack.bad { background: var(--danger); color: #fff; }
+
+/* ── Search: its own page ── */
+.a-search { position: fixed; inset: 0; z-index: 95; display: flex; flex-direction: column; background: var(--bg); animation: a-fade-in 0.2s ease; }
+.a-search-head { flex-shrink: 0; display: flex; align-items: center; gap: 8px; padding: 10px 16px 10px 8px; }
+.a-search-head .a-input { height: 48px; border-radius: 24px; padding: 0 18px; }
+.a-search-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 4px 16px 24px; display: flex; flex-direction: column; gap: 12px; }
+.a-search-item .a-row-label { font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.a-search-item .a-row-text { flex: 1 1 auto; }
+
+/* ── The note's own page (the desktop's editor window, full screen) ── */
+html.android .modal-overlay { padding: 20px; background: var(--scrim); }
+html.android .modal-overlay:has(> .modal) { padding: 0; }
+html.android .modal {
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  padding: 10px 16px 12px;
+  gap: 10px;
+  border: none;
+  border-radius: 0;
+  background: var(--bg);
+  box-shadow: none;
+  animation: a-sheet-up 0.36s cubic-bezier(0.32, 0.72, 0, 1);
+}
+html.android .modal-title {
+  height: 52px;
+  padding: 0 16px;
+  border: none;
+  border-radius: 16px;
+  background: var(--field);
+  font-size: 18px;
+}
+html.android .modal-title:focus { box-shadow: inset 0 0 0 1.5px var(--accent); }
+html.android .settings-close {
+  position: relative;
+  width: 40px;
+  height: 40px;
+  border: 0.5px solid var(--glass-border);
+  border-radius: 50%;
+  background: var(--glass-solid);
+  color: var(--label);
+}
+html.android .settings-close::after { content: ""; position: absolute; inset: -4px; }
+html.android .settings-close:active { transform: scale(0.9); }
+html.android .modal-media { display: flex; flex-direction: column; gap: 14px; }
+html.android .modal-media-side { width: auto; }
+html.android .modal-actions { gap: 8px; }
+html.android .modal-actions .spacer { display: none; }
+html.android .modal-actions .btn { flex: 1 1 0; min-width: 0; }
+html.android .btn {
+  height: 48px;
+  padding: 0 14px;
+  border: none;
+  border-radius: 24px;
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: transform 0.2s, opacity 0.2s;
+}
+html.android .btn:active { transform: scale(0.97); }
+html.android .btn-ghost { background: var(--fill); color: var(--label); }
+html.android .btn-ghost.danger { color: var(--danger); }
+html.android .btn-danger { background: var(--fill); color: var(--danger); }
+html.android .confirm-modal .btn-danger,
+html.android .danger-option .btn-danger { background: var(--danger); color: #fff; }
+html.android .btn:disabled { opacity: 0.4; }
+html.android .a-media-btns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+html.android .a-media-btns .a-btn { width: 100%; }
+html.android .adjust-cover-btn { width: 100%; justify-content: center; }
+html.android .modal-media-actions { display: flex; flex-direction: column; gap: 10px; }
+html.android .rt-toolbar { gap: 4px; padding: 6px; flex-wrap: wrap; }
+html.android .rt-toolbar button { width: 40px; height: 40px; border-radius: 10px; }
+html.android .rt-wrap [contenteditable] { font-size: 16px; line-height: 1.5; min-height: 140px; }
+html.android .pdf-row { min-height: 48px; }
+html.android .pdf-open { min-height: 48px; font-size: 15px; }
+html.android .pdf-remove { width: 40px; height: 40px; }
+html.android .modal-image-remove { width: 32px; height: 32px; }
+html.android .img-rotate button { width: 40px; height: 40px; }
+html.android .label-trigger { height: 48px; border: none; border-radius: 24px; background: var(--field); padding: 0 16px; font-size: 15px; }
+html.android .label-popover { width: min(300px, calc(100vw - 32px)); border: none; border-radius: 16px; background: var(--group); }
+html.android .modal-field-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+html.android .label-caption { font-size: 15px; color: var(--label); }
+html.android .local-only-note { font-size: 13px; line-height: 1.4; }
+html.android .a-editor-rows { margin-top: 4px; }
+
+/* Small windows over the page: a question, the welcome, the link box. */
+html.android .confirm-modal,
+html.android .settings-modal,
+html.android .cover-modal {
+  width: 100%;
+  max-width: 420px;
+  padding: 22px 20px 18px;
+  border: none;
+  border-radius: 24px;
+  background: var(--sheet);
+}
+html.android .confirm-message { margin: 0; font-size: 16px; line-height: 1.45; text-align: center; color: var(--label); }
+html.android .settings-title { font-size: 20px; font-weight: 700; color: var(--label); }
+html.android .modal-text { font-size: 15px; line-height: 1.5; }
+html.android .pdf-choice .btn { height: auto; min-height: 48px; white-space: normal; padding: 8px 16px; }
+html.android .a-zoom { width: 100%; height: 48px; margin: 0; accent-color: var(--accent); }
+
+/* ── Settings ── */
+html.android .a-sheet .account-panel { gap: 10px; }
+html.android .account-input {
+  height: 52px;
+  padding: 0 16px;
+  border: none;
+  border-radius: 16px;
+  background: var(--field);
+  font-size: 16px;
+}
+html.android .account-input:focus { box-shadow: inset 0 0 0 1.5px var(--accent); }
+html.android .account-actions { display: flex; gap: 10px; }
+html.android .account-actions .btn { flex: 1 1 0; min-width: 0; }
+html.android .account-links { gap: 4px 16px; }
+html.android .account-link { min-height: 44px; display: inline-flex; align-items: center; font-size: 14px; }
+html.android .account-hint, html.android .account-status { font-size: 13px; line-height: 1.45; }
+
+/* ── Archive and Danger Zone ── */
+html.android .archive-view,
+html.android .danger-view { padding: 0 16px 24px; }
+html.android .archive-head { margin-bottom: 12px; }
+html.android .archive-sub { font-size: 14px; line-height: 1.45; color: var(--label-2); }
+html.android .archive-grid { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+html.android .archive-card { padding: 14px 16px; border: none; border-radius: 16px; background: var(--surface); }
+html.android .archive-card-actions { display: flex; gap: 10px; margin-top: 12px; }
+html.android .archive-card-actions .btn { flex: 1 1 0; }
+html.android .danger-list { gap: 10px; }
+html.android .danger-option { flex-direction: column; align-items: stretch; gap: 12px; padding: 16px; border: none; border-radius: 16px; background: var(--surface); }
+html.android .danger-option h3 { font-size: 16px; }
+html.android .danger-option p { font-size: 14px; line-height: 1.45; }
+
+/* A tablet or a Chromebook: the page keeps a readable width. */
+@media (min-width: 700px) {
+  html.android .cards, html.android .archive-view, html.android .danger-view { padding-left: max(16px, calc(50% - 320px)); padding-right: max(16px, calc(50% - 320px)); }
+  .a-sheet { max-width: 560px; margin: 0 auto; }
+  html.android .modal { max-width: 720px; margin: 0 auto; }
+  html.android .modal-overlay:has(> .modal) { background: var(--bg); }
+  .a-snack { left: 50%; right: auto; width: max-content; max-width: 560px; transform: translateX(-50%); animation: a-fade-in 0.3s ease; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.android *, html.android *::before, html.android *::after { animation: none !important; transition: none !important; }
+}
+
+/* ── The purchase pages and the card in Settings ── */
+.gp-page { position: fixed; inset: 0; z-index: 180; display: flex; flex-direction: column; background: radial-gradient(120% 55% at 50% 0%, rgba(var(--accent-rgb), 0.14), transparent 70%), var(--bg); animation: a-fade-in 0.2s ease; }
+.gp-page-top { flex-shrink: 0; display: flex; align-items: center; height: 20px; padding: 0 4px; }
+.gp-page-top.with-close { height: 48px; }
+.gp-page-close { width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; border: none; border-radius: 24px; background: none; color: var(--label-2); cursor: pointer; }
+.gp-page-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+.gp-page-col { width: 100%; max-width: 440px; margin: 0 auto; padding: 0 20px; display: flex; flex-direction: column; }
+.gp-page-scroll .gp-page-col { gap: 12px; padding-bottom: 12px; }
+.gp-page-icon { align-self: center; width: 88px; height: 88px; border-radius: 26px; box-shadow: 0 10px 28px rgba(var(--accent-rgb), 0.3); }
+.gp-page-title { margin: 4px 0 0; font-size: 26px; font-weight: 700; line-height: 1.2; text-align: center; text-wrap: balance; color: var(--label); }
+.gp-page-line { margin: -6px 0 0; font-size: 15px; line-height: 1.45; text-align: center; text-wrap: balance; color: var(--label-2); }
+.gp-page-benefits { list-style: none; margin: 0; padding: 0; border-radius: 16px; background: var(--surface); overflow: hidden; }
+.gp-page-benefits li { display: flex; align-items: center; gap: 12px; padding: 10px 14px; font-size: 14.5px; color: var(--label); white-space: nowrap; }
+.gp-page-benefits li + li { border-top: 0.5px solid var(--sep); }
+.gp-page-tick { flex: 0 0 24px; height: 24px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--tint-bg); color: var(--accent-text); }
+.gp-page-steps { list-style: none; margin: 2px 0 0; padding: 0; }
+.gp-page-steps li { position: relative; padding: 0 0 10px 30px; }
+.gp-page-steps li:last-child { padding-bottom: 0; }
+.gp-page-steps li::before { content: ""; position: absolute; left: 3px; top: 4px; width: 14px; height: 14px; border: 2px solid var(--accent); border-radius: 50%; background: var(--bg); }
+.gp-page-steps li:first-child::before { background: var(--accent); }
+.gp-page-steps li::after { content: ""; position: absolute; left: 9px; top: 20px; bottom: 2px; width: 2px; background: var(--sep); }
+.gp-page-steps li:last-child::after { display: none; }
+.gp-page-steps strong { display: block; font-size: 15px; font-weight: 600; color: var(--label); }
+.gp-page-steps span { display: block; font-size: 14px; line-height: 1.4; color: var(--label-2); }
+.gp-plan { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 18px; border-radius: 16px; background: rgba(var(--accent-rgb), 0.14); box-shadow: inset 0 0 0 2px var(--accent); }
+.gp-plan-words { display: flex; flex-direction: column; gap: 2px; min-width: 0; text-align: left; }
+.gp-plan-name { font-size: 12px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--accent-text); }
+.gp-plan-note { font-size: 14px; color: var(--label); }
+.gp-plan-price { font-size: 26px; font-weight: 700; color: var(--label); white-space: nowrap; }
+.gp-page-bottom { flex-shrink: 0; padding: 6px 0 8px; }
+.gp-page-msg { margin: 0 0 8px; min-height: 20px; font-size: 13px; line-height: 1.5; text-align: center; color: var(--danger); }
+.gp-page-msg.note { color: var(--label-2); }
+.gp-page-main { width: 100%; height: 52px; border: none; border-radius: 26px; background: var(--accent); color: #fff; font-size: 16px; font-weight: 700; box-shadow: 0 8px 22px rgba(var(--accent-rgb), 0.32); cursor: pointer; }
+.gp-page-main:disabled { opacity: 0.6; cursor: default; }
+.gp-page-small { margin: 8px 0 0; font-size: 12.5px; text-align: center; color: var(--label-2); }
+.gp-page-restore { height: 48px; border: none; background: none; color: var(--label-2); font-size: 14px; font-weight: 600; cursor: pointer; }
+.gp-card { display: flex; flex-direction: column; gap: 14px; padding: 16px; border-radius: 16px; background: rgba(var(--accent-rgb), 0.14); box-shadow: inset 0 0 0 1px rgba(var(--accent-rgb), 0.45); }
+.gp-card-top { display: flex; align-items: center; gap: 12px; }
+.gp-card-mark { flex: 0 0 auto; width: 44px; height: 44px; border-radius: 12px; }
+.gp-card-title { font-size: 16px; font-weight: 600; color: var(--label); }
+.gp-card-text { font-size: 13px; color: var(--label-2); margin-top: 2px; }
+.gp-card-btn { height: 48px; border: none; border-radius: 24px; background: var(--accent); color: #fff; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
+.android .gp-page-restore:active, .android .gp-page-close:active { opacity: 0.6; }
+/* ── Small additions ── */
+.a-empty .a-btn { display: flex; margin: 18px auto 0; }
+html.android .card { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+html.android .cover-frame { touch-action: none; }
+html.android .a-row > .a-row-label { flex: 1 1 auto; }
+html.android .menu-overlay { background: transparent; }
+html.android ::-webkit-scrollbar { width: 0; height: 0; }
+.a-tab.a-tab-add { width: 48px; }
+html.android .account-sep { display: none; }
+html.android .account-link { min-height: 48px; }
+
+/* ── The note's page: everything runs the width, one thing under another ── */
+html.android .modal-media-main { flex: 0 0 auto; }
+html.android .modal-media-side { width: 100%; align-items: stretch; gap: 14px; padding-left: 0; border-left: none; }
+html.android .modal-media-actions { width: 100%; }
+html.android .modal-media-actions .adjust-cover-btn { justify-content: center; }
+html.android .rt-wrap { min-height: 220px; }
+html.android .rt-toolbar { gap: 3px; padding: 0; flex-wrap: nowrap; }
+html.android .rt-btn { flex: 1 1 0; width: auto; height: 44px; border: none; border-radius: 12px; background: var(--fill); color: var(--label); }
+html.android .rt-btn.is-on { background: var(--tint-bg); color: var(--accent-text); }
+html.android .rt-editor { font-size: 16px; line-height: 1.5; padding: 14px 16px; border: none; border-radius: 16px; background: var(--field); }
+html.android .rt-editor:focus { box-shadow: inset 0 0 0 1.5px var(--accent); outline: none; }
+html.android .modal-images { display: flex; flex-direction: column; flex-wrap: nowrap; gap: 10px; }
+html.android .modal-image { border: none; border-radius: 16px; background: var(--surface); }
+html.android .modal-image.is-cover { box-shadow: inset 0 0 0 2px var(--accent); }
+html.android .modal-image-img { width: 100%; max-width: none; max-height: 220px; object-fit: contain; background: #000; }
+html.android .note-image-loading.modal-image-img { height: 160px; }
+html.android .cover-badge { top: 10px; left: 10px; padding: 4px 12px; font-size: 12px; pointer-events: none; }
+html.android .set-cover-hint { top: 10px; left: 10px; transform: none; opacity: 1; padding: 4px 12px; font-size: 12px; }
+html.android .modal-image-remove { top: 8px; right: 8px; width: 36px; height: 36px; border-radius: 50%; font-size: 14px; opacity: 1; }
+html.android .modal-image-remove::after { content: ""; position: absolute; inset: -6px; }
+html.android .modal-image-sizes {
+  position: static;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  padding: 4px 8px 4px 14px;
+  background: transparent;
+  color: var(--label-2);
+  font-size: 13px;
+  pointer-events: auto;
+}
+html.android .modal-image-sizes span { display: inline; }
+html.android .img-compress { min-height: 48px; margin: 0 auto 0 0; gap: 10px; font-size: 15px; font-weight: 500; color: var(--label); }
+html.android .img-compress input { width: 22px; height: 22px; }
+html.android .img-rotate { gap: 8px; margin: 0; order: 3; }
+html.android .img-rotate button { position: relative; width: 40px; height: 40px; border-radius: 50%; background: var(--fill); color: var(--label); font-size: 18px; }
+html.android .img-rotate button::after { content: ""; position: absolute; inset: -4px; }
+html.android .pdf-open { padding: 0 14px; border: none; border-radius: 14px; background: var(--surface); }
+html.android .pdf-remove { position: relative; border: none; border-radius: 50%; background: var(--fill); color: var(--label); }
+html.android .pdf-remove::after { content: ""; position: absolute; inset: -4px; }
+html.android .label-trigger { min-width: 160px; }
+html.android .attach-error { font-size: 14px; }
+html.android .rt-toolbar .rt-btn { width: auto; height: 44px; border-radius: 12px; }
+html.android .sort-menu .context-menu-open { width: 100%; border: none; background: transparent; color: var(--label); }
+html.android .sort-menu .context-menu-open:active { background: var(--fill); }
+.a-close::after, html.android .settings-close::after { inset: -6px; }
+html.android .board-tool { position: relative; }
+html.android .board-tool::after { content: ""; position: absolute; inset: -4px; }
+html.android .rt-toolbar .rt-btn { height: 48px; }

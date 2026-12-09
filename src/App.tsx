@@ -14,6 +14,7 @@ import { save, open } from "@tauri-apps/plugin-dialog";
 import { openPath, openUrl } from "@tauri-apps/plugin-opener";
 import "./App.css";
 import { BuyPage, isMac, PurchaseAlert, storeBuild, TRIAL_ENDED, TrialBar, usePurchase } from "./purchase";
+import { AI, GpCard, GpPage, IS_ANDROID, useBack, useGooglePlay } from "./android";
 
 // ── Account sync ────────────────────────────────────────────────────
 // One shared service for all the apps; the name in the address keeps this
@@ -282,8 +283,12 @@ function NoteImage({
 // pdf.js is loaded only when someone actually asks for the text, so the app
 // starts no slower for people who never attach one.
 async function pdfToText(base64: string): Promise<string> {
-  const pdfjs = await import("pdfjs-dist");
-  const worker = await import("pdfjs-dist/build/pdf.worker.mjs?url");
+  // Android's built-in browser can be years old: it gets the build made for
+  // older browsers, or reading the PDF never finishes.
+  const pdfjs = IS_ANDROID ? await import("pdfjs-dist/legacy/build/pdf.mjs") : await import("pdfjs-dist");
+  const worker = IS_ANDROID
+    ? await import("pdfjs-dist/legacy/build/pdf.worker.mjs?url")
+    : await import("pdfjs-dist/build/pdf.worker.mjs?url");
   pdfjs.GlobalWorkerOptions.workerSrc = worker.default;
 
   const binary = atob(base64);
@@ -470,7 +475,9 @@ function makeFirstBoard(): Board {
           {
             id: uid(),
             title: "Welcome to NoteStash",
-            body: `Type a quick note below, hit Add, then drag cards between columns. Add more boards in the sidebar on the left, search every board from the box up top, ${isMac ? "Control-click" : "right-click"} a note to give it a colored label, and paste an image into an open note to attach it.`,
+            body: IS_ANDROID
+              ? "Tap the + button to add a note. Hold a note and drag it to move it, and swipe sideways to change column. Open your boards from the button at the top left, search every board with the magnifying glass, and open a note to give it a colored label, an image or a PDF."
+              : `Type a quick note below, hit Add, then drag cards between columns. Add more boards in the sidebar on the left, search every board from the box up top, ${isMac ? "Control-click" : "right-click"} a note to give it a colored label, and paste an image into an open note to attach it.`,
             label: "",
             images: [],
             coverX: 50,
@@ -628,12 +635,15 @@ export default function App() {
     { card?: Card; col?: Column; x: number; y: number } | null
   >(null);
   const [sidebarOpen, setSidebarOpen] = useState(
-    () => localStorage.getItem("notestash.sidebar") !== "closed"
+    () => !IS_ANDROID && localStorage.getItem("notestash.sidebar") !== "closed"
   );
   const [view, setView] = useState<"board" | "archive" | "danger">("board");
   const [showSettings, setShowSettings] = useState(false);
   const [showUsage, setShowUsage] = useState(
-    () => localStorage.getItem("notestash.showUsage") !== "0"
+    () =>
+      IS_ANDROID
+        ? localStorage.getItem("notestash.showUsage") === "1"
+        : localStorage.getItem("notestash.showUsage") !== "0"
   );
   const [defaultColumns, setDefaultColumns] = useState(
     () => localStorage.getItem("notestash.defaultColumns") !== "0"
@@ -761,7 +771,7 @@ export default function App() {
     document.documentElement.setAttribute("data-theme", theme);
     localStorage.setItem("notestash.theme", theme);
     // The Mac's title bar follows the app's theme, not the system's.
-    if (isMac) invoke("set_window_theme", { theme }).catch(() => {});
+    if (isMac || IS_ANDROID) invoke("set_window_theme", { theme }).catch(() => {});
   }, [theme]);
 
   // Going full screen on the Mac can leave the newly shown area unpainted
@@ -1141,7 +1151,7 @@ export default function App() {
     void (async () => {
       if (
         !(await confirmDelete(
-          `Delete the account for ${syncEmail}? The copy of your boards kept for it is deleted from the server, and your other devices stop syncing. Your boards and notes stay on this computer. This cannot be undone.`,
+          `Delete the account for ${syncEmail}? The copy of your boards kept for it is deleted from the server, and your other devices stop syncing. Your boards and notes stay on this ${IS_ANDROID ? "device" : "computer"}. This cannot be undone.`,
           "Delete account"
         ))
       )
@@ -1171,11 +1181,74 @@ export default function App() {
     setWelcome(false);
   };
 
+  // ── The Google Play build's phone layout (android.tsx, android.css) ──
+  const gp = useGooglePlay(flash);
+  // The column on screen: one column to a page, swiped sideways.
+  const [aCol, setACol] = useState(0);
+  const [aSheet, setASheet] = useState<null | "options" | "add" | "search">(null);
+  // Naming a column: a new one (colId null) or one being renamed.
+  const [aName, setAName] = useState<{ colId: string | null; value: string } | null>(null);
+  const [aNew, setANew] = useState({ title: "", body: "" });
+  const tabsRef = useRef<HTMLDivElement | null>(null);
+  const aSwipe = useRef<{ x: number; y: number } | null>(null);
+  const aPageTurnRef = useRef(0);
+  const aGoTo = (i: number, smooth = true) => {
+    const board = boardRef.current;
+    if (!board) return;
+    board.scrollTo({ left: i * board.clientWidth, behavior: smooth ? "smooth" : "auto" });
+  };
+  const aOnScroll = () => {
+    const board = boardRef.current;
+    if (!board || board.clientWidth === 0) return;
+    const i = Math.round(board.scrollLeft / board.clientWidth);
+    setACol((cur) => (cur === i ? cur : i));
+  };
+  // The open column's tab stays in view.
+  useEffect(() => {
+    const strip = tabsRef.current;
+    const tab = strip?.children[aCol] as HTMLElement | undefined;
+    if (!strip || !tab) return;
+    const left = tab.offsetLeft - (strip.clientWidth - tab.offsetWidth) / 2;
+    strip.scrollTo({ left: Math.max(0, left), behavior: "smooth" });
+  }, [aCol]);
+  // Another board opens on its first column.
+  useEffect(() => {
+    if (!IS_ANDROID) return;
+    setACol(0);
+    boardRef.current?.scrollTo({ left: 0 });
+  }, [workspace.activeBoardId, view]);
+  // Back closes what is open, whatever opened last first.
+  useBack(IS_ANDROID && sidebarOpen, () => setSidebarOpen(false));
+  useBack(view !== "board", () => setView("board"));
+  useBack(aSheet !== null, () => {
+    if (aSheet === "search") setQuery("");
+    setASheet(null);
+  });
+  useBack(aName !== null, () => setAName(null));
+  useBack(showSettings, () => setShowSettings(false));
+  useBack(showCache, () => setShowCache(false));
+  useBack(sortMenu, () => setSortMenu(false));
+  useBack(welcome, dismissWelcome);
+
   // ── Label definitions (shared across all boards) ──
   const renameLabel = (color: string, name: string) =>
     setWorkspace((ws) => ({ ...ws, labels: { ...ws.labels, [color]: name } }));
 
   // ── Board operations (sidebar) ──
+  const aSaveName = () => {
+    if (!aName) return;
+    const title = aName.value.trim() || "Untitled";
+    if (aName.colId) renameColumn(aName.colId, title);
+    else {
+      revealRef.current = "end";
+      updateActiveBoard((b) => ({
+        ...b,
+        columns: [...b.columns, { id: uid(), title, cards: [] }],
+      }));
+    }
+    setAName(null);
+  };
+
   const addBoard = () => {
     const b = makeNewBoard("New Board", defaultColumns);
     setWorkspace((ws) => ({ ...ws, boards: [...ws.boards, b], activeBoardId: b.id }));
@@ -1264,6 +1337,7 @@ export default function App() {
   const selectBoard = (id: string) => {
     setWorkspace((ws) => ({ ...ws, activeBoardId: id }));
     setView("board");
+    if (IS_ANDROID) setSidebarOpen(false);
   };
 
   // ── Column operations (on the active board) ──
@@ -1804,6 +1878,19 @@ export default function App() {
   // so a column off screen can be reached. Past the edge counts as full speed.
   const autoScrollBoard = (board: HTMLElement, clientX: number) => {
     const r = board.getBoundingClientRect();
+    // The phone shows one column to a page: a note held at the edge turns one
+    // page, then waits, so the next column can be read before it turns again.
+    if (IS_ANDROID) {
+      const now = Date.now();
+      if (now < aPageTurnRef.current) return;
+      const dir = clientX < r.left + 44 ? -1 : clientX > r.right - 44 ? 1 : 0;
+      if (!dir) return;
+      const page = Math.round(board.scrollLeft / board.clientWidth) + dir;
+      if (page < 0 || page > board.querySelectorAll(".column").length - 1) return;
+      aPageTurnRef.current = now + 900;
+      board.scrollTo({ left: page * board.clientWidth, behavior: "smooth" });
+      return;
+    }
     const edge = 80;
     const maxSpeed = 24;
     if (clientX < r.left + edge) {
@@ -1893,15 +1980,43 @@ export default function App() {
     const startY = e.clientY;
     dragCardIdRef.current = cardId;
     let started = false;
+    // A finger: a tap opens the note, a swipe scrolls the page, and only a
+    // finger held still picks the note up (android.css lets the card pan).
+    const touch = IS_ANDROID && e.pointerType !== "mouse";
+    let moved = false;
+    let hold: number | undefined;
+    const begin = (x: number, y: number) => {
+      started = true;
+      setDragCard({ cardId, fromColId: colId });
+      // Drawn once, at the pointer; every move after this only shifts it.
+      setDragGhost({ x: x - grabX, y: y - grabY, width });
+      startCardScrollLoop();
+    };
+    // While a note is carried the page must not scroll under the finger.
+    const holdPage = (ev: TouchEvent) => {
+      if (started && ev.cancelable) ev.preventDefault();
+    };
+    if (touch) {
+      document.addEventListener("touchmove", holdPage, { passive: false });
+      hold = window.setTimeout(() => {
+        if (moved) return;
+        begin(startX, startY);
+        cardPointerRef.current = { x: startX, y: startY };
+        updateCardDropTarget(startX, startY, cardId);
+      }, 380);
+    }
 
     const onMove = (ev: PointerEvent) => {
       if (!started) {
+        if (touch) {
+          if (Math.abs(ev.clientX - startX) > 8 || Math.abs(ev.clientY - startY) > 8) {
+            moved = true;
+            window.clearTimeout(hold);
+          }
+          return;
+        }
         if (Math.abs(ev.clientX - startX) < 5 && Math.abs(ev.clientY - startY) < 5) return;
-        started = true;
-        setDragCard({ cardId, fromColId: colId });
-        // Drawn once, at the pointer; every move after this only shifts it.
-        setDragGhost({ x: ev.clientX - grabX, y: ev.clientY - grabY, width });
-        startCardScrollLoop();
+        begin(ev.clientX, ev.clientY);
       }
       cardPointerRef.current = { x: ev.clientX, y: ev.clientY };
       const g = ghostRef.current;
@@ -1919,22 +2034,28 @@ export default function App() {
         scroller.scrollTop += ev.deltaY;
       }
     };
-    const onUp = () => {
+    const onUp = (ev: PointerEvent) => {
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onUp);
       window.removeEventListener("wheel", onWheel);
+      document.removeEventListener("touchmove", holdPage);
+      window.clearTimeout(hold);
       stopCardScrollLoop();
+      // The page took the finger for a scroll: nothing was tapped or dropped.
+      const dropped = ev.type !== "pointercancel";
       if (started) {
         const dt = dropTargetRef.current;
-        if (dt) moveCard(cardId, colId, dt.colId, dt.beforeCardId);
+        if (dt && dropped) moveCard(cardId, colId, dt.colId, dt.beforeCardId);
         setDragCard(null);
         setDropTarget(null);
         setDragGhost(null);
         dropTargetRef.current = null;
-      } else {
+      } else if (dropped && !moved) {
         const c = findCard(colId, cardId);
         if (c) {
-          if (downTarget.closest(".card-cover-wrap")) setAdjustingCover({ colId, card: c });
+          if (!IS_ANDROID && downTarget.closest(".card-cover-wrap"))
+            setAdjustingCover({ colId, card: c });
           else setEditingCard({ colId, card: c });
         }
       }
@@ -1943,6 +2064,7 @@ export default function App() {
 
     window.addEventListener("pointermove", onMove);
     window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", onUp);
     window.addEventListener("wheel", onWheel, { passive: false });
   };
 
@@ -2089,8 +2211,128 @@ export default function App() {
     openUrl(url).catch(() => {});
   };
 
+  // The phone's column on screen (a deleted column must not leave it past the end).
+  const aShown = Math.min(aCol, Math.max(0, activeBoard.columns.length - 1));
+  const aCurCol: Column | undefined = activeBoard.columns[aShown];
+  const aNotes = activeBoard.columns.reduce((n, c) => n + c.cards.length, 0);
+  const aMeta =
+    view === "archive"
+      ? archived.length === 0
+        ? "Nothing here yet"
+        : `${archived.length} note${archived.length === 1 ? "" : "s"}`
+      : view === "danger"
+        ? "These cannot be undone"
+        : `${activeBoard.columns.length} column${activeBoard.columns.length === 1 ? "" : "s"} \u00b7 ${aNotes} note${aNotes === 1 ? "" : "s"}`;
+  const aAddNote = () => {
+    if (!aCurCol || !aNew.title.trim()) return;
+    addCard(aCurCol.id, aNew.title, aNew.body);
+    setASheet(null);
+  };
+  const aRow = (label: string, onClick: () => void, opts?: { desc?: string; danger?: boolean; disabled?: boolean; out?: boolean }) => (
+    <button
+      type="button"
+      className={"a-row" + (opts?.danger ? " danger" : "")}
+      disabled={opts?.disabled}
+      onClick={onClick}
+    >
+      <span className="a-row-text">
+        <span className="a-row-label">{label}</span>
+        {opts?.desc && <span className="a-row-desc">{opts.desc}</span>}
+      </span>
+      {opts?.out && <span className="a-row-end">{AI.chevron}</span>}
+    </button>
+  );
+  const aSheetHead = (title: string, onClose: () => void) => (
+    <div className="a-sheet-head">
+      <h2 className="a-sheet-title">{title}</h2>
+      <button className="a-close" type="button" aria-label="Close" onClick={onClose}>
+        {AI.close}
+      </button>
+    </div>
+  );
+
   return (
-    <div className="app">
+    <div className={"app" + (IS_ANDROID && status ? " snack-on" : "")}>
+      {IS_ANDROID && (
+        <>
+          <header className="a-top">
+            <button
+              className="a-round"
+              type="button"
+              aria-label="Boards"
+              onClick={() => setSidebarOpen(true)}
+            >
+              {AI.sidebar}
+            </button>
+            <div className="a-title">
+              <h1>
+                {view === "archive" ? "Archive" : view === "danger" ? "Danger Zone" : activeBoard.title}
+              </h1>
+              <span className="a-meta">{aMeta}</span>
+            </div>
+            <button
+              className="a-round filled"
+              type="button"
+              aria-label="Search"
+              onClick={() => setASheet("search")}
+            >
+              {AI.search}
+            </button>
+            <div className="a-capsule">
+              <button
+                className="a-round"
+                type="button"
+                aria-label={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}
+                onClick={() => setTheme((t) => (t === "dark" ? "light" : "dark"))}
+              >
+                {theme === "dark" ? AI.sun : AI.moon}
+              </button>
+              <button
+                className="a-round"
+                type="button"
+                aria-label="Settings"
+                onClick={() => setShowSettings(true)}
+              >
+                {AI.gear}
+              </button>
+            </div>
+          </header>
+          {view === "board" && activeBoard.columns.length > 0 && (
+            <div className="a-tabs">
+              <div className="a-tabs-scroll" ref={tabsRef}>
+                {activeBoard.columns.map((c, i) => (
+                  <button
+                    key={c.id}
+                    type="button"
+                    className={"a-tab" + (i === aShown ? " on" : "")}
+                    onClick={() => aGoTo(i)}
+                  >
+                    <span className="a-tab-name">{c.title}</span>
+                    <span className="a-tab-n">{c.cards.length}</span>
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  className="a-tab a-tab-add"
+                  aria-label="New Column"
+                  onClick={() => setAName({ colId: null, value: "" })}
+                >
+                  {AI.plusSmall}
+                </button>
+              </div>
+              <button
+                className="a-round filled"
+                type="button"
+                aria-label="Options"
+                onClick={() => setASheet("options")}
+              >
+                {AI.sliders}
+              </button>
+            </div>
+          )}
+        </>
+      )}
+      {!IS_ANDROID && (
       <header className="topbar">
         <div className="topbar-left">
           <button
@@ -2196,22 +2438,42 @@ export default function App() {
           </button>
         </div>
       </header>
+      )}
 
       <TrialBar p={purchase} />
 
       <div className="body">
-        <aside className={"sidebar" + (sidebarOpen ? "" : " collapsed")}>
+        {IS_ANDROID && sidebarOpen && (
+          <div className="a-scrim" onClick={() => setSidebarOpen(false)} />
+        )}
+        <aside
+          className={"sidebar" + (sidebarOpen ? (IS_ANDROID ? " open" : "") : " collapsed")}
+          onTouchStart={(e) => {
+            aSwipe.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+          }}
+          onTouchEnd={(e) => {
+            const from = aSwipe.current;
+            aSwipe.current = null;
+            if (!IS_ANDROID || !from) return;
+            const dx = e.changedTouches[0].clientX - from.x;
+            const dy = e.changedTouches[0].clientY - from.y;
+            if (dx < -56 && Math.abs(dx) > 2 * Math.abs(dy)) setSidebarOpen(false);
+          }}
+        >
           <div className="sidebar-head">
             <span className="sidebar-title">Boards</span>
             <div className="sidebar-head-tools">
-              <button className="icon-btn" title="Add board" onClick={addBoard}>+</button>
+              <button className="icon-btn" title="Add board" aria-label="Add board" onClick={addBoard}>
+                {IS_ANDROID ? AI.plusSmall : "+"}
+              </button>
               <div className="sort-wrap">
                 <button
                   className="icon-btn"
                   title="Sort boards"
+                  aria-label="Sort boards"
                   onClick={() => setSortMenu((o) => !o)}
                 >
-                  ⇅
+                  {IS_ANDROID ? AI.sort : "⇅"}
                 </button>
                 {sortMenu && (
                   <>
@@ -2281,7 +2543,7 @@ export default function App() {
                   (view === "board" && b.id === workspace.activeBoardId ? " active" : "") +
                   (dragBoardId === b.id ? " is-board-drag" : "")
                 }
-                onPointerDown={(e) => startBoardDrag(e, b.id)}
+                onPointerDown={IS_ANDROID ? undefined : (e) => startBoardDrag(e, b.id)}
                 onClick={() => {
                   if (boardDraggedRef.current) {
                     boardDraggedRef.current = false;
@@ -2317,7 +2579,7 @@ export default function App() {
                       setEditingBoardId(b.id);
                     }}
                   >
-                    ✎
+                    {IS_ANDROID ? AI.edit : "✎"}
                   </button>
                   <button
                     className="board-tool del"
@@ -2327,7 +2589,7 @@ export default function App() {
                       deleteBoard(b.id);
                     }}
                   >
-                    ✕
+                    {IS_ANDROID ? AI.trash : "✕"}
                   </button>
                 </div>
               </div>
@@ -2337,17 +2599,23 @@ export default function App() {
           <div className="sidebar-bottom">
             <div
               className={"board-item" + (view === "archive" ? " active" : "")}
-              onClick={() => setView("archive")}
+              onClick={() => {
+                setView("archive");
+                if (IS_ANDROID) setSidebarOpen(false);
+              }}
             >
-              <span className="board-icon">🗑</span>
+              <span className="board-icon">{IS_ANDROID ? AI.archive : "🗑"}</span>
               <span className="board-name">Archive</span>
               {archived.length > 0 && <span className="count">{archived.length}</span>}
             </div>
             <div
               className={"board-item danger-entry" + (view === "danger" ? " active" : "")}
-              onClick={() => setView("danger")}
+              onClick={() => {
+                setView("danger");
+                if (IS_ANDROID) setSidebarOpen(false);
+              }}
             >
-              <span className="board-icon">⚠</span>
+              <span className="board-icon">{IS_ANDROID ? AI.warn : "⚠"}</span>
               <span className="board-name">Danger Zone</span>
             </div>
           </div>
@@ -2452,7 +2720,38 @@ export default function App() {
             </div>
           </main>
         ) : (
-          <main className="board" ref={boardRef} onMouseDown={onPanStart}>
+          <main
+            className={"board" + (dragCard ? " is-card-drag" : "")}
+            ref={boardRef}
+            onMouseDown={IS_ANDROID ? undefined : onPanStart}
+            onScroll={IS_ANDROID ? aOnScroll : undefined}
+            onTouchStart={(e) => {
+              aSwipe.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+            }}
+            onTouchEnd={(e) => {
+              // A swipe right on the first column opens the boards.
+              const from = aSwipe.current;
+              aSwipe.current = null;
+              const board = boardRef.current;
+              if (!IS_ANDROID || !from || !board || dragCard || board.scrollLeft > 2) return;
+              const dx = e.changedTouches[0].clientX - from.x;
+              const dy = e.changedTouches[0].clientY - from.y;
+              if (dx > 72 && Math.abs(dx) > 2 * Math.abs(dy)) setSidebarOpen(true);
+            }}
+          >
+            {IS_ANDROID && activeBoard.columns.length === 0 && (
+              <div className="a-empty a-empty-board">
+                <strong>No columns yet</strong>
+                A board keeps its notes in columns.
+                <button
+                  type="button"
+                  className="a-btn accent"
+                  onClick={() => setAName({ colId: null, value: "" })}
+                >
+                  Add Column
+                </button>
+              </div>
+            )}
             {activeBoard.columns.map((col, colIndex) => (
             <section
               key={col.id}
@@ -2536,6 +2835,8 @@ export default function App() {
                       onPointerDown={(e) => startCardPointerDrag(e, col.id, card.id)}
                       onContextMenu={(e) => {
                         e.preventDefault();
+                        // A held finger carries the note; its menu is on the note's page.
+                        if (IS_ANDROID) return;
                         setCardMenu({ colId: col.id, card, x: e.clientX, y: e.clientY });
                       }}
                     >
@@ -2558,9 +2859,15 @@ export default function App() {
                 {dropTarget?.colId === col.id &&
                   dropTarget?.beforeCardId === null &&
                   dragCard && <div className="drop-line" />}
+                {IS_ANDROID && col.cards.length === 0 && !dragCard && (
+                  <div className="a-empty">
+                    <strong>No notes yet</strong>
+                    Tap the + button to add the first one.
+                  </div>
+                )}
               </div>
 
-              <Composer onAdd={(title, body) => addCard(col.id, title, body)} />
+              {!IS_ANDROID && <Composer onAdd={(title, body) => addCard(col.id, title, body)} />}
             </section>
           ))}
             <button
@@ -2575,6 +2882,19 @@ export default function App() {
         )}
       </div>
 
+      {IS_ANDROID && (
+        <footer className="global-footer">
+          {showUsage && (
+            <span className="a-usage">
+              CPU: {usage.cpu || "..."} {"\u00b7"} RAM: {usage.ram || "..."}
+            </span>
+          )}
+          <button type="button" className="a-made" onClick={link("https://eeriegoesd.com")}>
+            Made by EERIE
+          </button>
+        </footer>
+      )}
+      {!IS_ANDROID && (
       <footer className="global-footer">
         <div className="footer-meta">
           <span className="footer-version">v{__APP_VERSION__}</span>
@@ -2625,8 +2945,366 @@ export default function App() {
           </a>
         </div>
       </footer>
+      )}
 
-      {view === "board" && (
+      {IS_ANDROID && view === "board" && aCurCol && (
+        <button
+          className="a-fab"
+          type="button"
+          aria-label="New Note"
+          onClick={() => {
+            setANew({ title: "", body: "" });
+            setASheet("add");
+          }}
+        >
+          {AI.plus}
+        </button>
+      )}
+
+      {IS_ANDROID && status && (
+        <div className={"a-snack" + (statusBad ? " bad" : "")} role="status">
+          {status}
+        </div>
+      )}
+
+      {IS_ANDROID && aSheet === "add" && aCurCol && (
+        <div className="a-overlay" onClick={() => setASheet(null)}>
+          <div className="a-sheet" onClick={(e) => e.stopPropagation()}>
+            {aSheetHead("New Note", () => setASheet(null))}
+            <p className="a-group-note">In {aCurCol.title}</p>
+            <input
+              className="a-input"
+              autoFocus
+              placeholder="Title"
+              enterKeyHint="done"
+              value={aNew.title}
+              onChange={(e) => setANew((n) => ({ ...n, title: e.target.value }))}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") aAddNote();
+              }}
+            />
+            <textarea
+              className="a-input"
+              placeholder="Details (optional)"
+              rows={4}
+              value={aNew.body}
+              onChange={(e) => setANew((n) => ({ ...n, body: e.target.value }))}
+            />
+            <div className="a-actions">
+              <button type="button" className="a-btn" onClick={() => setASheet(null)}>
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="a-btn accent"
+                disabled={!aNew.title.trim()}
+                onClick={aAddNote}
+              >
+                Add Note
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {IS_ANDROID && aName && (
+        <div className="a-overlay" onClick={() => setAName(null)}>
+          <div className="a-sheet" onClick={(e) => e.stopPropagation()}>
+            {aSheetHead(aName.colId ? "Rename Column" : "New Column", () => setAName(null))}
+            <input
+              className="a-input"
+              autoFocus
+              placeholder="Column name"
+              enterKeyHint="done"
+              value={aName.value}
+              onChange={(e) => setAName((n) => (n ? { ...n, value: e.target.value } : n))}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") aSaveName();
+              }}
+            />
+            <div className="a-actions">
+              <button type="button" className="a-btn" onClick={() => setAName(null)}>
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="a-btn accent"
+                disabled={!aName.value.trim()}
+                onClick={aSaveName}
+              >
+                {aName.colId ? "Save" : "Add Column"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {IS_ANDROID && aSheet === "options" && aCurCol && (
+        <div className="a-overlay" onClick={() => setASheet(null)}>
+          <div className="a-sheet" onClick={(e) => e.stopPropagation()}>
+            {aSheetHead("Options", () => setASheet(null))}
+            <div className="a-group">
+              <label className="a-row">
+                <span className="a-row-text">
+                  <span className="a-row-label">Show Details</span>
+                  <span className="a-row-desc">Off shows titles only</span>
+                </span>
+                <input
+                  className="a-switch"
+                  type="checkbox"
+                  role="switch"
+                  checked={cardView === "details"}
+                  onChange={(e) => setCardView(e.target.checked ? "details" : "titles")}
+                />
+              </label>
+            </div>
+            <div className="a-group-title">{aCurCol.title}</div>
+            <div className="a-group">
+              {aRow("Rename Column", () => {
+                setASheet(null);
+                setAName({ colId: aCurCol.id, value: aCurCol.title });
+              })}
+              {aRow("Copy Titles Only", () => {
+                setASheet(null);
+                void copyColumnToClipboard(aCurCol, "title");
+              })}
+              {aRow("Copy Titles + Descriptions", () => {
+                setASheet(null);
+                void copyColumnToClipboard(aCurCol, "both");
+              })}
+              {aRow(
+                "Move Left",
+                () => {
+                  setASheet(null);
+                  moveColumnIndex(aShown, aShown - 1);
+                  requestAnimationFrame(() => aGoTo(aShown - 1, false));
+                },
+                { disabled: aShown === 0 }
+              )}
+              {aRow(
+                "Move Right",
+                () => {
+                  setASheet(null);
+                  moveColumnIndex(aShown, aShown + 1);
+                  requestAnimationFrame(() => aGoTo(aShown + 1, false));
+                },
+                { disabled: aShown === activeBoard.columns.length - 1 }
+              )}
+              {aRow(
+                "Delete Column",
+                () => {
+                  setASheet(null);
+                  void deleteColumn(aCurCol.id);
+                },
+                { danger: true }
+              )}
+            </div>
+            <div className="a-group-title">{activeBoard.title}</div>
+            <div className="a-group">
+              {aRow("Copy Board", () => {
+                setASheet(null);
+                void copyCurrentBoard();
+              })}
+              {aRow("Export Current Board", () => {
+                setASheet(null);
+                void exportCurrentBoard();
+              })}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {IS_ANDROID && aSheet === "search" && (
+        <div className="a-search">
+          <div className="a-search-head">
+            <button
+              className="a-round"
+              type="button"
+              aria-label="Back"
+              onClick={() => {
+                setQuery("");
+                setASheet(null);
+              }}
+            >
+              {AI.back}
+            </button>
+            <input
+              className="a-input"
+              autoFocus
+              type="search"
+              enterKeyHint="search"
+              placeholder="Search notes on every board"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+          </div>
+          <div className="a-search-list">
+            {q && results.length === 0 && (
+              <div className="a-empty">
+                <strong>No matches</strong>
+                No note on any board has those words.
+              </div>
+            )}
+            {results.length > 0 && (
+              <div className="a-group">
+                {results.slice(0, 60).map(({ board: rb, col, card }) => (
+                  <button
+                    key={card.id}
+                    type="button"
+                    className="a-row a-search-item"
+                    onClick={() => {
+                      setASheet(null);
+                      openResult(rb.id, col.id, card);
+                    }}
+                  >
+                    <span className="a-row-text">
+                      <span className="a-row-label">{card.title || "Untitled note"}</span>
+                      <span className="a-row-desc">
+                        {rb.title} / {col.title}
+                      </span>
+                    </span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {IS_ANDROID && showSettings && (
+        <div className="a-overlay" onClick={() => setShowSettings(false)}>
+          <div className="a-sheet tall" onClick={(e) => e.stopPropagation()}>
+            {aSheetHead("Settings", () => setShowSettings(false))}
+            <GpCard gp={gp} />
+            <div className="a-group-title">Boards</div>
+            <div className="a-group">
+              <label className="a-row">
+                <span className="a-row-text">
+                  <span className="a-row-label">Start new boards with To Do / Doing / Done</span>
+                  <span className="a-row-desc">Off means a new board starts empty</span>
+                </span>
+                <input
+                  className="a-switch"
+                  type="checkbox"
+                  role="switch"
+                  checked={defaultColumns}
+                  onChange={(e) => setDefaultColumns(e.target.checked)}
+                />
+              </label>
+              <label className="a-row">
+                <span className="a-row-text">
+                  <span className="a-row-label">Show CPU and memory</span>
+                  <span className="a-row-desc">In the footer, for NoteStash only</span>
+                </span>
+                <input
+                  className="a-switch"
+                  type="checkbox"
+                  role="switch"
+                  checked={showUsage}
+                  onChange={(e) => setShowUsage(e.target.checked)}
+                />
+              </label>
+            </div>
+            <div className="a-group-title">Backup</div>
+            <div className="a-group">
+              {aRow("Export Current Board", () => void exportCurrentBoard())}
+              {aRow("Export Everything", () => void exportEverything())}
+              {aRow(
+                "Import a Backup",
+                () => {
+                  setShowSettings(false);
+                  void importBoard();
+                },
+                { desc: "Replaces all your boards with the file" }
+              )}
+            </div>
+            <div className="a-group-title">Storage</div>
+            <div className="a-group pad">
+              {cache ? <CacheBreakdown cache={cache} /> : <p className="account-hint">Working it out...</p>}
+            </div>
+            <div className="a-group">
+              {aRow(compressing ? "Working..." : "Compress All Images", () => void compressAllImages(), {
+                desc:
+                  compressPlan === null || compressPlan === "working"
+                    ? "Working out what it would save..."
+                    : compressPlan.items.length === 0
+                      ? "Every image is already compressed"
+                      : `${compressPlan.items.length} image${
+                          compressPlan.items.length === 1 ? "" : "s"
+                        } could be smaller, saving ${formatBytes(compressPlan.saved)}`,
+                disabled:
+                  compressing ||
+                  compressPlan === null ||
+                  compressPlan === "working" ||
+                  compressPlan.items.length === 0,
+              })}
+            </div>
+            <div className="a-group-title">Account</div>
+            <div className="a-group pad">
+              <AccountPanel
+                email={syncEmail}
+                syncState={syncState}
+                busy={accountBusy}
+                status={status}
+                statusBad={statusBad}
+                onUseAccount={useAccount}
+                onVerify={verifyAccount}
+                onResend={resendCode}
+                onForgot={forgotPassword}
+                onReset={resetPassword}
+                onSignOut={signOut}
+                onDeleteAccount={deleteAccount}
+              />
+            </div>
+            {gp.store && (
+              <>
+                <div className="a-group-title">Purchase</div>
+                <div className="a-group">
+                  {aRow("Restore Purchases", () => void gp.restore(false))}
+                </div>
+              </>
+            )}
+            <div className="a-group-title">Support</div>
+            <div className="a-group">
+              {aRow(
+                "Report Issue",
+                link("https://github.com/EerieGoesD/notestash/issues/new?template=bug-report.md"),
+                { out: true }
+              )}
+              {aRow("Feedback", link("https://github.com/EerieGoesD/notestash/discussions"), {
+                out: true,
+              })}
+              {aRow(
+                "Feature Request",
+                link("https://github.com/EerieGoesD/notestash/issues/new?template=feature-request.md"),
+                { out: true }
+              )}
+            </div>
+            <div className="a-group">
+              <button
+                type="button"
+                className="a-row coffee"
+                onClick={link("https://buymeacoffee.com/eeriegoesd")}
+              >
+                <span className="a-row-text">
+                  <span className="a-row-label">Support This Project</span>
+                </span>
+                <span className="a-row-end">{AI.chevron}</span>
+              </button>
+            </div>
+            <div className="a-group">
+              <div className="a-row">
+                <span className="a-row-text">
+                  <span className="a-row-label">NoteStash</span>
+                </span>
+                <span className="a-row-value">v{__APP_VERSION__}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {!IS_ANDROID && view === "board" && (
         <button className="add-fab" type="button" title="New column" onClick={addColumn}>
           <svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true">
             <path
@@ -2667,7 +3345,7 @@ export default function App() {
         </div>
       )}
 
-      {showSettings && (
+      {showSettings && !IS_ANDROID && (
         <div className="modal-overlay" onClick={() => setShowSettings(false)}>
           <div className="settings-modal" onClick={(e) => e.stopPropagation()}>
             <div className="settings-head">
@@ -2805,12 +3483,12 @@ export default function App() {
           <div className="settings-modal" onClick={(e) => e.stopPropagation()}>
             <h2 className="settings-title">Welcome to NoteStash</h2>
             <p className="modal-text">
-              NoteStash works straight away, with no account. Everything you add is saved on this
-              computer and stays there.
+              NoteStash works straight away, with no account. Everything you add is saved on this{" "}
+              {IS_ANDROID ? "device" : "computer"} and stays there.
             </p>
             <p className="modal-text">
               That also means it stays <strong>only</strong> there. Your notes will not appear on
-              your laptop, your phone or a new machine on their own.
+              your {IS_ANDROID ? "computer, your tablet or a new phone" : "laptop, your phone or a new machine"} on their own.
             </p>
             <p className="modal-text">
               To have the same boards everywhere, create an account in Settings. Sign in on another
@@ -3023,8 +3701,21 @@ export default function App() {
           card={editingCard.card}
           labels={labels}
           onRenameLabel={renameLabel}
-          onSave={(updated) => {
+          colId={editingCard.colId}
+          columns={activeBoard.columns}
+          cardView={cardView}
+          onDuplicate={() => {
+            void duplicateCard(editingCard.colId, editingCard.card);
+            setEditingCard(null);
+          }}
+          onCopy={(mode) => {
+            void copyCardToClipboard(editingCard.card, mode);
+            flash("Note copied");
+          }}
+          onSave={(updated, toColId) => {
             saveCard(editingCard.colId, updated);
+            if (toColId && toColId !== editingCard.colId)
+              moveCard(updated.id, editingCard.colId, toColId, null);
             setEditingCard(null);
           }}
           onDelete={async () => {
@@ -3063,6 +3754,7 @@ export default function App() {
 
       <BuyPage p={purchase} />
       <PurchaseAlert p={purchase} />
+      {IS_ANDROID && <GpPage gp={gp} />}
 
       {confirmState && (
         <ConfirmDialog
@@ -3094,6 +3786,7 @@ function ConfirmDialog({
   onConfirm: () => void;
   onCancel: () => void;
 }) {
+  useBack(true, onCancel);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onCancel();
@@ -3138,6 +3831,7 @@ function CoverAdjuster({
   const [x, setX] = useState(initialX);
   const [y, setY] = useState(initialY);
   const [zoom, setZoom] = useState(initialZoom);
+  useBack(true, onClose);
   const frameRef = useRef<HTMLDivElement | null>(null);
 
   const clamp = (v: number) => Math.max(0, Math.min(100, v));
@@ -3196,7 +3890,21 @@ function CoverAdjuster({
             }}
           />
         </div>
-        <span className="modal-hint">Drag to reposition, scroll to zoom</span>
+        {IS_ANDROID && (
+          <input
+            className="a-zoom"
+            type="range"
+            aria-label="Zoom"
+            min={1}
+            max={3}
+            step={0.01}
+            value={zoom}
+            onChange={(e) => setZoom(Number(e.target.value))}
+          />
+        )}
+        <span className="modal-hint">
+          {IS_ANDROID ? "Drag to reposition, slide to zoom" : "Drag to reposition, scroll to zoom"}
+        </span>
         <div className="modal-actions">
           <button
             className="btn btn-ghost"
@@ -3275,6 +3983,7 @@ function LabelDropdown({
   direction?: "up" | "down";
 }) {
   const [open, setOpen] = useState(false);
+  useBack(open, () => setOpen(false));
   return (
     <div className="label-control">
       <button type="button" className="label-trigger" onClick={() => setOpen((v) => !v)}>
@@ -3315,7 +4024,7 @@ function LabelDropdown({
 //    colours with the figures, so the bar never has to be read on its own. ──
 const CACHE_PARTS = [
   { key: "notes", label: "Notes", hint: "Titles, writing, labels and layout" },
-  { key: "images", label: "Images", hint: "Pictures pasted into notes" },
+  { key: "images", label: "Images", hint: IS_ANDROID ? "Pictures added to notes" : "Pictures pasted into notes" },
   { key: "pdfs", label: "PDFs", hint: "Files attached to notes" },
   { key: "other", label: "Other", hint: "Settings, sign-in details and backups" },
 ] as const;
@@ -3336,7 +4045,7 @@ function CacheBreakdown({ cache }: { cache: CacheSize }) {
   return (
     <div className="cache-panel">
       <p className="cache-total">
-        {formatBytes(cache.total)} <span>on this computer</span>
+        {formatBytes(cache.total)} <span>{IS_ANDROID ? "on this device" : "on this computer"}</span>
       </p>
       <div
         className="cache-bar"
@@ -3371,11 +4080,13 @@ function CacheBreakdown({ cache }: { cache: CacheSize }) {
           </li>
         ))}
       </ul>
+      {!IS_ANDROID && (
       <p className="account-hint">
         {isMac
           ? "The web view this app runs in keeps a cache of its own. That one is not counted here: macOS looks after it by itself."
           : "The web browser Windows lends this app keeps a cache of its own. That one is not counted here: Windows clears it by itself."}
       </p>
+      )}
     </div>
   );
 }
@@ -3496,7 +4207,7 @@ function AccountPanel({
           <>
             <p className="account-hint">
               Type your password to delete the account for <strong>{signedInAs}</strong>. Your
-              boards and notes stay on this computer.
+              boards and notes stay on this {IS_ANDROID ? "device" : "computer"}.
             </p>
             <input
               autoFocus
@@ -3861,6 +4572,7 @@ function RichEditor({
     setLinkValue("");
     setLinkText("");
   };
+  useBack(linkBar, closeLinkBar);
 
   const applyLink = () => {
     const href = safeHref(linkValue);
@@ -4151,16 +4863,32 @@ function CardEditor({
   onDelete,
   onArchive,
   onClose,
+  colId,
+  columns,
+  cardView,
+  onDuplicate,
+  onCopy,
 }: {
   card: Card;
   labels: Record<string, string>;
   onRenameLabel: (color: string, name: string) => void;
-  onSave: (c: Card) => void;
+  // toColId: the phone's note page can move the note to another column.
+  onSave: (c: Card, toColId?: string) => void;
   onDelete: () => void;
   onArchive: () => void;
   onClose: () => void;
+  colId: string;
+  columns: Column[];
+  cardView: CardView;
+  onDuplicate: () => void;
+  onCopy: (mode: "title" | "both") => void;
 }) {
   const [title, setTitle] = useState(card.title);
+  // The phone's note page: which column, and how much of the note shows.
+  const [toCol, setToCol] = useState(colId);
+  const [noteView, setNoteView] = useState<CardView>(card.view ?? cardView);
+  const imageInput = useRef<HTMLInputElement | null>(null);
+  const pdfInput = useRef<HTMLInputElement | null>(null);
   const [body, setBody] = useState(card.body);
   const [label, setLabel] = useState(card.label);
   const [images, setImages] = useState<string[]>(card.images);
@@ -4191,6 +4919,8 @@ function CardEditor({
   // Pre-rotation files, deleted from disk only when the card is saved (so Cancel
   // keeps the note's original images intact).
   const replacedOnSave = useRef<string[]>([]);
+  useBack(true, onClose);
+  useBack(pdfChoice !== null, () => setPdfChoice(null));
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -4253,6 +4983,48 @@ function CardEditor({
     if (wasEmpty && added) setShowCover(true);
   };
 
+  // The phone has no paste for pictures and files: they are picked instead.
+  const pickImages = async (list: FileList | null) => {
+    if (!list) return;
+    const wasEmpty = images.length === 0;
+    let added = false;
+    for (const file of Array.from(list)) {
+      if (!file.type.startsWith("image/")) continue;
+      const fileName = `${uid()}.${extFromMime(file.type)}`;
+      try {
+        const b64 = await blobToBase64(file);
+        await invoke("save_image", { fileName, dataBase64: b64 });
+        sessionImages.current.set(fileName, { origBlob: file, origSize: file.size });
+        setImages((prev) => [...prev, fileName]);
+        setImageMeta((prev) => ({ ...prev, [fileName]: { orig: file.size, size: file.size } }));
+        void toggleImageCompress(fileName, true);
+        added = true;
+      } catch (err) {
+        setAttachError(err instanceof Error ? err.message : "Could not attach that image");
+      }
+    }
+    if (added) setJustAttached(true);
+    if (wasEmpty && added) setShowCover(true);
+  };
+  const pickPdfs = async (list: FileList | null) => {
+    if (!list) return;
+    let last: NoteFile | null = null;
+    for (const file of Array.from(list)) {
+      const name = `${uid()}.pdf`;
+      const label = file.name || "document.pdf";
+      try {
+        const b64 = await blobToBase64(file);
+        await invoke("put_file", { fileName: name, dataBase64: b64 });
+        setFiles((prev) => [...prev, { name, label }]);
+        setJustAttached(true);
+        last = { name, label };
+      } catch (err) {
+        setAttachError(err instanceof Error ? err.message : "Could not attach that PDF");
+      }
+    }
+    if (last) setPdfChoice(last);
+  };
+
   const removeImage = (fileName: string) => {
     setImages((prev) => prev.filter((f) => f !== fileName));
     setImageMeta((prev) => {
@@ -4298,12 +5070,19 @@ function CardEditor({
     }
   };
 
-  const openPdf = async (name: string) => {
+  const openPdf = async (name: string, label?: string) => {
     try {
+      // The phone hands the file to its PDF app (MainActivity.viewPrivateFile).
+      if (IS_ANDROID) {
+        await invoke("open_attached", { fileName: name, label });
+        return;
+      }
       const path = await invoke<string>("file_path", { fileName: name });
       await openPath(path);
     } catch (err) {
-      setAttachError(err instanceof Error ? err.message : "Could not open that PDF");
+      setAttachError(
+        err instanceof Error ? err.message : typeof err === "string" ? err : "Could not open that PDF"
+      );
     }
   };
 
@@ -4439,7 +5218,7 @@ function CardEditor({
         <div className="modal-head">
           <input
             className="modal-title"
-            autoFocus
+            autoFocus={!IS_ANDROID}
             placeholder="Note title"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
@@ -4563,7 +5342,7 @@ function CardEditor({
             </div>
           </>
         )}
-        {images.length === 0 && (
+        {images.length === 0 && !IS_ANDROID && (
           <span className="modal-hint">Paste an image ({isMac ? "Cmd+V" : "Ctrl+V"}) to attach it</span>
         )}
           </div>
@@ -4578,9 +5357,42 @@ function CardEditor({
                   <span aria-hidden="true">◱</span> Adjust card thumbnail
                 </button>
               )}
-              <button type="button" className="btn btn-ghost adjust-cover-btn" onClick={attachPdf}>
-                <span aria-hidden="true">📎</span> Attach PDF
-              </button>
+              {IS_ANDROID ? (
+                <div className="a-media-btns">
+                  <button type="button" className="a-btn" onClick={() => imageInput.current?.click()}>
+                    {AI.image} Add Image
+                  </button>
+                  <button type="button" className="a-btn" onClick={() => pdfInput.current?.click()}>
+                    {AI.clip} Attach PDF
+                  </button>
+                  <input
+                    ref={imageInput}
+                    type="file"
+                    accept="image/*"
+                    multiple
+                    hidden
+                    onChange={(e) => {
+                      void pickImages(e.target.files);
+                      e.target.value = "";
+                    }}
+                  />
+                  <input
+                    ref={pdfInput}
+                    type="file"
+                    accept="application/pdf"
+                    multiple
+                    hidden
+                    onChange={(e) => {
+                      void pickPdfs(e.target.files);
+                      e.target.value = "";
+                    }}
+                  />
+                </div>
+              ) : (
+                <button type="button" className="btn btn-ghost adjust-cover-btn" onClick={attachPdf}>
+                  <span aria-hidden="true">📎</span> Attach PDF
+                </button>
+              )}
             </div>
             <div className="modal-field-row">
               <span className="label-caption">Label</span>
@@ -4600,7 +5412,7 @@ function CardEditor({
                   type="button"
                   className="pdf-open"
                   title="Open this PDF"
-                  onClick={() => openPdf(f.name)}
+                  onClick={() => openPdf(f.name, f.label)}
                 >
                   <span className="pdf-tag">PDF</span>
                   <span className="pdf-name">{f.label}</span>
@@ -4624,12 +5436,60 @@ function CardEditor({
                 they will not appear on your other devices.
               </span>
             )}
+            {IS_ANDROID && (
+              <>
+                <div className="a-group a-editor-rows">
+                  <label className="a-row">
+                    <span className="a-row-text">
+                      <span className="a-row-label">Column</span>
+                    </span>
+                    <select value={toCol} onChange={(e) => setToCol(e.target.value)}>
+                      {columns.map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.title}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="a-row">
+                    <span className="a-row-text">
+                      <span className="a-row-label">Show this note</span>
+                      <span className="a-row-desc">Only this note, not the whole board</span>
+                    </span>
+                    <select
+                      value={noteView}
+                      onChange={(e) => setNoteView(e.target.value as CardView)}
+                    >
+                      <option value="details">Title + detail</option>
+                      <option value="titles">Title only</option>
+                    </select>
+                  </label>
+                </div>
+                <div className="a-group">
+                  <button type="button" className="a-row" onClick={onDuplicate}>
+                    <span className="a-row-label">Duplicate Note</span>
+                  </button>
+                  <button type="button" className="a-row" onClick={() => onCopy("title")}>
+                    <span className="a-row-label">Copy Title Only</span>
+                  </button>
+                  <button type="button" className="a-row" onClick={() => onCopy("both")}>
+                    <span className="a-row-label">Copy Title + Description</span>
+                  </button>
+                  <button type="button" className="a-row" onClick={onArchive}>
+                    <span className="a-row-label">Archive Note</span>
+                  </button>
+                  <button type="button" className="a-row danger" onClick={onDelete}>
+                    <span className="a-row-label">Delete Note</span>
+                  </button>
+                </div>
+              </>
+            )}
           </div>
         </div>
         </div>
         <div className="modal-actions">
-          <button className="btn btn-danger" onClick={onDelete}>Delete</button>
-          <button className="btn btn-ghost" onClick={onArchive}>Archive</button>
+          {!IS_ANDROID && <button className="btn btn-danger" onClick={onDelete}>Delete</button>}
+          {!IS_ANDROID && <button className="btn btn-ghost" onClick={onArchive}>Archive</button>}
           <div className="spacer" />
           <button className="btn btn-ghost" onClick={onClose}>Cancel</button>
           <button
@@ -4665,18 +5525,24 @@ function CardEditor({
                 invoke("delete_image", { fileName: f }).catch(() => {})
               );
               replacedOnSave.current = [];
-              onSave({
-                ...card,
-                title: title.trim(),
-                body: bodyIsEmpty(body) ? "" : body,
-                label,
-                files,
-                images: finalImages,
-                imageMeta: finalMeta,
-                coverX,
-                coverY,
-                coverZoom,
-              });
+              onSave(
+                {
+                  ...card,
+                  title: title.trim(),
+                  body: bodyIsEmpty(body) ? "" : body,
+                  label,
+                  files,
+                  images: finalImages,
+                  imageMeta: finalMeta,
+                  coverX,
+                  coverY,
+                  coverZoom,
+                  // Only the phone's page sets it, and only when it differs from
+                  // what the note already had or the board shows.
+                  ...(IS_ANDROID && noteView !== (card.view ?? cardView) ? { view: noteView } : {}),
+                },
+                IS_ANDROID ? toCol : undefined
+              );
             }}
           >
             Save
@@ -4703,7 +5569,7 @@ function CardEditor({
                 className="btn btn-ghost"
                 disabled={extracting}
                 onClick={() => {
-                  openPdf(pdfChoice.name);
+                  openPdf(pdfChoice.name, pdfChoice.label);
                   setPdfChoice(null);
                 }}
               >
@@ -4718,8 +5584,8 @@ function CardEditor({
               </button>
             </div>
             <span className="modal-hint">
-              Whichever you pick the file stays attached, and clicking it opens it in your usual PDF
-              app.
+              Whichever you pick the file stays attached, and {IS_ANDROID ? "tapping" : "clicking"} it
+              opens it in your usual PDF app.
             </span>
           </div>
         </div>
