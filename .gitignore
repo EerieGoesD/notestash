@@ -29,3 +29,10 @@ keystore.properties
 key.properties
 *.jks
 *.keystore
+
+# AppGallery build: the app's AppGallery Connect file (client secret inside)
+# and the HUAWEI IAP public key stay out of git. The Huawei module's manifest
+# is written from the json on every build.
+src-tauri/gen/android/huawei/src/main/assets/agconnect-services.json
+src-tauri/gen/android/huawei/src/main/AndroidManifest.xml
+src-tauri/gen/android/huawei/iap-public-key.txt

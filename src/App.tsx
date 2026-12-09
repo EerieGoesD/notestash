@@ -14,7 +14,9 @@ import { save, open } from "@tauri-apps/plugin-dialog";
 import { openPath, openUrl } from "@tauri-apps/plugin-opener";
 import "./App.css";
 import { BuyPage, isMac, PurchaseAlert, storeBuild, TRIAL_ENDED, TrialBar, usePurchase } from "./purchase";
-import { AI, GpCard, GpPage, IS_ANDROID, useBack, useGooglePlay } from "./android";
+import {
+  AI, GpCard, GpPage, IS_ANDROID, IS_HUAWEI, PRIVACY_URL, SUPPORT_EMAIL, TERMS_URL, useBack, useGooglePlay,
+} from "./android";
 
 // ── Account sync ────────────────────────────────────────────────────
 // One shared service for all the apps; the name in the address keeps this
@@ -1182,7 +1184,15 @@ export default function App() {
   };
 
   // ── The Google Play build's phone layout (android.tsx, android.css) ──
-  const gp = useGooglePlay(flash);
+  // The store's notes (Restore Purchases and the rest) go only in the note at
+  // the bottom: the shared status line is also the account box's message,
+  // where "Can't connect to Google Play" would sit under Sign in.
+  const [storeNote, setStoreNote] = useState<{ text: string; bad: boolean } | null>(null);
+  const storeSay = useCallback((text: string, bad = false) => {
+    setStoreNote({ text, bad });
+    window.setTimeout(() => setStoreNote((n) => (n && n.text === text ? null : n)), bad ? 6000 : 2200);
+  }, []);
+  const gp = useGooglePlay(storeSay);
   // The column on screen: one column to a page, swiped sideways.
   const [aCol, setACol] = useState(0);
   const [aSheet, setASheet] = useState<null | "options" | "add" | "search">(null);
@@ -2961,9 +2971,9 @@ export default function App() {
         </button>
       )}
 
-      {IS_ANDROID && status && (
-        <div className={"a-snack" + (statusBad ? " bad" : "")} role="status">
-          {status}
+      {IS_ANDROID && (storeNote || status) && (
+        <div className={"a-snack" + ((storeNote ? storeNote.bad : statusBad) ? " bad" : "")} role="status">
+          {storeNote ? storeNote.text : status}
         </div>
       )}
 
@@ -3279,6 +3289,11 @@ export default function App() {
                 link("https://github.com/EerieGoesD/notestash/issues/new?template=feature-request.md"),
                 { out: true }
               )}
+              {/* AppGallery: a way to reach the developer, and the policy and
+                  terms, inside the app (Review Guidelines, paid items). */}
+              {IS_HUAWEI && aRow("Contact Support", link("mailto:" + SUPPORT_EMAIL), { desc: SUPPORT_EMAIL })}
+              {IS_HUAWEI && aRow("Privacy Policy", link(PRIVACY_URL), { out: true })}
+              {IS_HUAWEI && aRow("Terms of Use", link(TERMS_URL), { out: true })}
             </div>
             <div className="a-group">
               <button

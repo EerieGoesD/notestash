@@ -57,11 +57,22 @@ export function useBack(open: boolean, close: () => void) {
   }, [open]);
 }
 
+// The AppGallery build: the Huawei plugin sets this before the page runs
+// (licensing_android.rs, mod huawei). Its trial is 7 days and its store is
+// AppGallery; everything else is the same as the Google Play build.
+export const IS_HUAWEI =
+  IS_ANDROID && (window as unknown as { __NS_STORE__?: string }).__NS_STORE__ === "huawei";
+// AppGallery asks for a way to reach the developer inside an app that sells
+// anything (Settings > Support > Contact Support).
+export const SUPPORT_EMAIL = "eeriegoesd@gmail.com";
+export const PRIVACY_URL = "https://eeriegoesd.com/privacy-policy/notestash/";
+export const TERMS_URL = "https://eeriegoesd.com/terms/notestash/";
+
 const APP_NAME = "NoteStash";
 // MUST match TRIAL_MS in src-tauri/src/licensing_android.rs.
-const TRIAL_DAYS = 15;
+const TRIAL_DAYS = IS_HUAWEI ? 7 : 15;
 const DAY_MS = 86400000;
-const STORE_NAME = "Google Play";
+const STORE_NAME = IS_HUAWEI ? "AppGallery" : "Google Play";
 // The same string is defined in licensing_android.rs; keep the two identical.
 const STORE_UNREACHABLE = `Can't connect to ${STORE_NAME}. Check your internet connection and try again.`;
 const CANCEL_NOTE = "Purchase canceled.";
@@ -185,7 +196,7 @@ export function useGooglePlay(say: (text: string, bad?: boolean) => void) {
           known: true,
           ready: kind !== "setup",
           setup: kind === "setup",
-          price: flag === "noprice" ? "" : "$2.99",
+          price: flag === "noprice" ? "" : IS_HUAWEI ? "€2.49" : "$2.99",
           owned: kind === "owned",
           trialStartMs:
             kind === "trial"
@@ -315,7 +326,11 @@ export function useGooglePlay(say: (text: string, bad?: boolean) => void) {
         applyStatus(s);
       }
       tell(
-        licRef.current.owned ? "Purchase restored." : "No purchase found for this Google account.",
+        licRef.current.owned
+          ? "Purchase restored."
+          : IS_HUAWEI
+            ? "No purchase found for this HUAWEI ID."
+            : "No purchase found for this Google account.",
         true
       );
     } catch (e) {
