@@ -42,5 +42,7 @@
 	</array>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
+	<key>NSCameraUsageDescription</key>
+	<string>NoteStash uses the camera only when you choose Take Photo to add a picture to a note.</string>
 </dict>
 </plist>
