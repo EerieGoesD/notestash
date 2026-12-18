@@ -11,6 +11,10 @@ import appIcon from "../src-tauri/icons/128x128@2x.png";
 // Set by public/platform.js before the first render (phones, tablets and
 // Chromebooks running the Play build).
 export const IS_ANDROID = document.documentElement.classList.contains("android");
+// The App Store build on iPhone and iPad.
+export const IS_IOS = document.documentElement.classList.contains("ios");
+// Either of them: the one-column layout (android.css, under html.phone).
+export const IS_PHONE = IS_ANDROID || IS_IOS;
 
 // ── The phone's Back button ──
 // Whatever opened last closes first. The listener is registered only while
@@ -427,6 +431,30 @@ export const AI = {
     </svg>
   ),
   close: svg(18, 2.5, <path d="M7 7l10 10M17 7L7 17" />),
+  // Small ones for the desktop window's tight rows (the column header, the board list).
+  closeTiny: svg(13, 2.4, <path d="M7 7l10 10M17 7L7 17" />),
+  copyTiny: svg(14, 2, (
+    <>
+      <rect x="8" y="8" width="12" height="12" rx="2.5" />
+      <path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" />
+    </>
+  )),
+  tickTiny: svg(14, 2.4, <path d="M5 12.5l4.5 4.5L19 7.5" />),
+  crop: svg(20, 1.9, <path d="M6 2.5V16a2 2 0 0 0 2 2h13.5M2.5 6H16a2 2 0 0 1 2 2v13.5" />),
+  leftTiny: svg(14, 2.4, <path d="M14.5 6L8.5 12l6 6" />),
+  rightTiny: svg(14, 2.4, <path d="M9.5 6l6 6-6 6" />),
+  archiveSmall: svg(16, 1.9, (
+    <>
+      <rect x="3" y="4" width="18" height="5" rx="1.5" />
+      <path d="M5 9v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9M10 13h4" />
+    </>
+  )),
+  warnSmall: svg(16, 1.9, (
+    <>
+      <path d="M10.3 4.2L2.6 18a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 4.2a2 2 0 0 0-3.4 0z" />
+      <path d="M12 9.5v4.5M12 17.5h.01" />
+    </>
+  )),
   back: svg(20, 2.2, <path d="M14.5 5.5L8 12l6.5 6.5" />),
   sliders: svg(20, 1.9, (
     <>
@@ -474,6 +502,9 @@ export const AI = {
     <path d="M19 11.5l-7.2 7.2a4.4 4.4 0 0 1-6.2-6.2l7.6-7.6a3 3 0 0 1 4.2 4.2l-7.4 7.4a1.5 1.5 0 0 1-2.2-2.2l6.6-6.6" />
   )),
   chevron: svg(16, 2.2, <path d="M9 6l6 6-6 6" />),
+  chevronDown: svg(14, 2.2, <path d="M6 9l6 6 6-6" />),
+  rotateLeft: svg(18, 2, <path d="M4 12a8 8 0 1 0 2.3-5.6M4 4v4.5h4.5" />),
+  rotateRight: svg(18, 2, <path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v4.5h-4.5" />),
 };
 
 // ── The purchase pages: start, the offer once per launch, the paywall.

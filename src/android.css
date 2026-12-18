@@ -1,10 +1,10 @@
 /* ════════════════════════════════════════════════════════════════════
-   The Google Play build's phone layout. Every rule is under html.android
+   The Google Play build's phone layout. Every rule is under html.phone
    (set by public/platform.js before the first render), so the desktop
    window is exactly what it was. Rules: app_related/android/android_ui.txt
    and android_user-experience.txt; the palette is tauri2/tauri_ui.txt 5.
    ════════════════════════════════════════════════════════════════════ */
-html.android {
+html.phone {
   --bg: #111113;
   --bg-rgb: 17, 17, 19;
   --surface: #1c1c1f;
@@ -41,7 +41,7 @@ html.android {
   --font: Roboto, system-ui, sans-serif;
   --mono: "Roboto Mono", monospace;
 }
-html.android[data-theme="light"] {
+html.phone[data-theme="light"] {
   --bg: #f2f2f7;
   --bg-rgb: 242, 242, 247;
   --surface: #ffffff;
@@ -84,23 +84,23 @@ html.android[data-theme="light"] {
 
 /* The browser's own tap square off; every pressed item has its own look
    (tauri_ui.txt 7b). */
-html.android, html.android * { -webkit-tap-highlight-color: transparent; }
-html.android body { font-size: 15px; -webkit-font-smoothing: antialiased; }
-html.android .app { background: var(--bg); }
+html.phone, html.phone * { -webkit-tap-highlight-color: transparent; }
+html.phone body { font-size: 15px; -webkit-font-smoothing: antialiased; }
+html.phone .app { background: var(--bg); }
 
 /* Desktop-only parts. */
-html.android .topbar,
-html.android .add-fab,
-html.android .column-head,
-html.android .column-add,
-html.android .composer,
-html.android .card-copy,
-html.android .archive-head h2,
-html.android .modal-hint.paste-hint { display: none; }
+html.phone .topbar,
+html.phone .add-fab,
+html.phone .column-head,
+html.phone .column-add,
+html.phone .composer,
+html.phone .card-copy,
+html.phone .archive-head h2,
+html.phone .modal-hint.paste-hint { display: none; }
 
 /* ── Top bar: the boards button, the open board's name, search, theme and
       Settings ── */
-html.android .a-top {
+html.phone .a-top {
   flex-shrink: 0;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto auto;
@@ -197,8 +197,8 @@ html.android .a-top {
 .a-tab.a-tab-add { width: 36px; padding: 0; justify-content: center; color: var(--label); }
 
 /* ── The board: one column to a page, swiped sideways ── */
-html.android .body { background: var(--bg); }
-html.android .board {
+html.phone .body { background: var(--bg); }
+html.phone .board {
   padding: 0;
   gap: 0;
   align-items: stretch;
@@ -209,10 +209,10 @@ html.android .board {
   cursor: default;
   position: relative;
 }
-html.android .board::-webkit-scrollbar { display: none; }
+html.phone .board::-webkit-scrollbar { display: none; }
 /* While a note is carried the page follows the finger, not the snap. */
-html.android .board.is-card-drag { scroll-snap-type: none; }
-html.android .column {
+html.phone .board.is-card-drag { scroll-snap-type: none; }
+html.phone .column {
   flex: 0 0 100%;
   max-height: none;
   background: transparent;
@@ -221,9 +221,9 @@ html.android .column {
   scroll-snap-align: start;
   scroll-snap-stop: always;
 }
-html.android .column.is-drop { background: transparent; }
-html.android .cards { padding: 4px 16px 104px; }
-html.android .card {
+html.phone .column.is-drop { background: transparent; }
+html.phone .cards { padding: 4px 16px 104px; }
+html.phone .card {
   background: var(--surface);
   border: none;
   border-radius: 16px;
@@ -233,14 +233,14 @@ html.android .card {
   transition: background-color 0.15s, opacity 0.2s;
   animation: a-card-in 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
-html.android[data-theme="light"] .card { box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05); }
-html.android .card:active { background: var(--surface2); }
-html.android .card-title { font-size: 16px; font-weight: 500; line-height: 1.35; }
-html.android .card-body { margin-top: 4px; font-size: 14px; line-height: 1.45; -webkit-line-clamp: 3; }
-html.android .card-cover-wrap { height: 160px; border-radius: 10px; margin-bottom: 10px; }
-html.android .card-chip { font-size: 12px; padding: 2px 10px; border-radius: 99px; }
-html.android .card-ghost .card { animation: none; box-shadow: 0 14px 34px rgba(0, 0, 0, 0.4); }
-html.android .drop-line { margin: 0 0 10px; height: 3px; }
+html.phone[data-theme="light"] .card { box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05); }
+html.phone .card:active { background: var(--surface2); }
+html.phone .card-title { font-size: 16px; font-weight: 500; line-height: 1.35; }
+html.phone .card-body { margin-top: 4px; font-size: 14px; line-height: 1.45; -webkit-line-clamp: 3; }
+html.phone .card-cover-wrap { height: 160px; border-radius: 10px; margin-bottom: 10px; }
+html.phone .card-chip { font-size: 12px; padding: 2px 10px; border-radius: 99px; }
+html.phone .card-ghost .card { animation: none; box-shadow: 0 14px 34px rgba(0, 0, 0, 0.4); }
+html.phone .drop-line { margin: 0 0 10px; height: 3px; }
 .a-empty { margin: 56px 24px 0; text-align: center; font-size: 15px; line-height: 1.5; color: var(--label-2); }
 .a-empty strong { display: block; margin-bottom: 4px; font-size: 17px; font-weight: 600; color: var(--label); }
 .a-empty.a-empty-board { flex: 0 0 calc(100% - 48px); }
@@ -270,7 +270,7 @@ html.android .drop-line { margin: 0 0 10px; height: 3px; }
 .app.snack-on .a-fab { transform: translateY(-64px); }
 
 /* ── Footer: the usage line and "Made by EERIE", nothing else ── */
-html.android .global-footer {
+html.phone .global-footer {
   height: 48px;
   padding: 0 14px;
   gap: 12px;
@@ -296,8 +296,8 @@ html.android .global-footer {
 .a-made:active { opacity: 0.6; }
 
 /* ── The boards: a drawer from the left ── */
-html.android .sidebar,
-html.android .sidebar.collapsed {
+html.phone .sidebar,
+html.phone .sidebar.collapsed {
   position: fixed;
   top: 0;
   bottom: 0;
@@ -309,16 +309,16 @@ html.android .sidebar.collapsed {
   transform: translateX(-104%);
   transition: transform 0.36s cubic-bezier(0.32, 0.72, 0, 1);
 }
-html.android .sidebar.open { transform: none; box-shadow: 12px 0 40px rgba(0, 0, 0, 0.35); }
+html.phone .sidebar.open { transform: none; box-shadow: 12px 0 40px rgba(0, 0, 0, 0.35); }
 .a-scrim { position: fixed; inset: 0; z-index: 91; background: var(--scrim); animation: a-fade-in 0.25s ease; }
-html.android .sidebar-head { padding: 14px 12px 6px 20px; }
-html.android .sidebar-title { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; text-transform: none; color: var(--label); }
-html.android .sidebar-head-tools { gap: 4px; }
-html.android .sidebar .icon-btn { position: relative; width: 40px; height: 40px; border-radius: 50%; color: var(--label); }
-html.android .sidebar .icon-btn::after { content: ""; position: absolute; inset: -4px; }
-html.android .sidebar .icon-btn:active { background: var(--fill); }
-html.android .board-search-wrap { padding: 6px 12px 8px; }
-html.android .board-search {
+html.phone .sidebar-head { padding: 14px 12px 6px 20px; }
+html.phone .sidebar-title { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; text-transform: none; color: var(--label); }
+html.phone .sidebar-head-tools { gap: 4px; }
+html.phone .sidebar .icon-btn { position: relative; width: 40px; height: 40px; border-radius: 50%; color: var(--label); }
+html.phone .sidebar .icon-btn::after { content: ""; position: absolute; inset: -4px; }
+html.phone .sidebar .icon-btn:active { background: var(--fill); }
+html.phone .board-search-wrap { padding: 6px 12px 8px; }
+html.phone .board-search {
   width: 100%;
   height: 48px;
   padding: 0 18px;
@@ -330,9 +330,9 @@ html.android .board-search {
   font-size: 16px;
   outline: none;
 }
-html.android .board-search:focus { box-shadow: inset 0 0 0 1.5px var(--accent); }
-html.android .board-list { padding: 0 8px; gap: 2px; }
-html.android .board-item {
+html.phone .board-search:focus { box-shadow: inset 0 0 0 1.5px var(--accent); }
+html.phone .board-list { padding: 0 8px; gap: 2px; }
+html.phone .board-item {
   min-height: 52px;
   padding: 0 6px 0 14px;
   gap: 12px;
@@ -340,25 +340,25 @@ html.android .board-item {
   color: var(--label);
   font-size: 16px;
 }
-html.android .board-item:active { background: var(--fill); }
-html.android .board-item.active { background: var(--tint-bg); color: var(--accent-text); }
-html.android .board-item .board-name { font-size: 16px; }
-html.android .board-item .board-tools { display: none; }
-html.android .board-item.active .board-tools { display: flex; opacity: 1; gap: 0; }
-html.android .board-tool { width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; border-radius: 50%; color: var(--label); }
-html.android .board-tool.del { color: var(--danger); }
-html.android .board-tool:active { background: var(--fill); }
-html.android .board-rename { height: 40px; font-size: 16px; border-radius: 12px; }
-html.android .board-icon { display: flex; width: 24px; justify-content: center; color: var(--label-2); }
-html.android .sidebar-bottom { padding: 8px 8px 12px; border-top: 0.5px solid var(--sep); }
-html.android .sidebar-bottom .board-item { padding-left: 12px; }
-html.android .danger-entry { color: var(--danger); }
-html.android .board-item .count,
-html.android .board-search-empty { font-size: 13px; }
-html.android .sort-menu { top: 44px; width: 208px; padding: 6px; border: none; border-radius: 16px; background: var(--group); }
-html.android .context-menu { border: none; border-radius: 16px; background: var(--group); padding: 6px; }
-html.android .context-menu-open,
-html.android .context-menu-delete {
+html.phone .board-item:active { background: var(--fill); }
+html.phone .board-item.active { background: var(--tint-bg); color: var(--accent-text); }
+html.phone .board-item .board-name { font-size: 16px; }
+html.phone .board-item .board-tools { display: none; }
+html.phone .board-item.active .board-tools { display: flex; opacity: 1; gap: 0; }
+html.phone .board-tool { width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; border-radius: 50%; color: var(--label); }
+html.phone .board-tool.del { color: var(--danger); }
+html.phone .board-tool:active { background: var(--fill); }
+html.phone .board-rename { height: 40px; font-size: 16px; border-radius: 12px; }
+html.phone .board-icon { display: flex; width: 24px; justify-content: center; color: var(--label-2); }
+html.phone .sidebar-bottom { padding: 8px 8px 12px; border-top: 0.5px solid var(--sep); }
+html.phone .sidebar-bottom .board-item { padding-left: 12px; }
+html.phone .danger-entry { color: var(--danger); }
+html.phone .board-item .count,
+html.phone .board-search-empty { font-size: 13px; }
+html.phone .sort-menu { top: 44px; width: 208px; padding: 6px; border: none; border-radius: 16px; background: var(--group); }
+html.phone .context-menu { border: none; border-radius: 16px; background: var(--group); padding: 6px; }
+html.phone .context-menu-open,
+html.phone .context-menu-delete {
   min-height: 48px;
   padding: 0 14px;
   border-radius: 10px;
@@ -366,7 +366,7 @@ html.android .context-menu-delete {
   font-size: 15px;
   text-align: left;
 }
-html.android .context-menu-open:active { background: var(--fill); }
+html.phone .context-menu-open:active { background: var(--fill); }
 
 /* ── Sheets: up from the bottom, over a scrim that takes the tap ── */
 .a-overlay {
@@ -601,9 +601,9 @@ textarea.a-input { height: auto; min-height: 96px; padding: 14px 16px; line-heig
 .a-search-item .a-row-text { flex: 1 1 auto; }
 
 /* ── The note's own page (the desktop's editor window, full screen) ── */
-html.android .modal-overlay { padding: 20px; background: var(--scrim); }
-html.android .modal-overlay:has(> .modal) { padding: 0; }
-html.android .modal {
+html.phone .modal-overlay { padding: 20px; background: var(--scrim); }
+html.phone .modal-overlay:has(> .modal) { padding: 0; }
+html.phone .modal {
   width: 100%;
   max-width: none;
   height: 100%;
@@ -615,7 +615,7 @@ html.android .modal {
   box-shadow: none;
   animation: a-sheet-up 0.36s cubic-bezier(0.32, 0.72, 0, 1);
 }
-html.android .modal-title {
+html.phone .modal-title {
   height: 52px;
   padding: 0 16px;
   border: none;
@@ -623,8 +623,8 @@ html.android .modal-title {
   background: var(--field);
   font-size: 18px;
 }
-html.android .modal-title:focus { box-shadow: inset 0 0 0 1.5px var(--accent); }
-html.android .settings-close {
+html.phone .modal-title:focus { box-shadow: inset 0 0 0 1.5px var(--accent); }
+html.phone .settings-close {
   position: relative;
   width: 40px;
   height: 40px;
@@ -633,14 +633,14 @@ html.android .settings-close {
   background: var(--glass-solid);
   color: var(--label);
 }
-html.android .settings-close::after { content: ""; position: absolute; inset: -4px; }
-html.android .settings-close:active { transform: scale(0.9); }
-html.android .modal-media { display: flex; flex-direction: column; gap: 14px; }
-html.android .modal-media-side { width: auto; }
-html.android .modal-actions { gap: 8px; }
-html.android .modal-actions .spacer { display: none; }
-html.android .modal-actions .btn { flex: 1 1 0; min-width: 0; }
-html.android .btn {
+html.phone .settings-close::after { content: ""; position: absolute; inset: -4px; }
+html.phone .settings-close:active { transform: scale(0.9); }
+html.phone .modal-media { display: flex; flex-direction: column; gap: 14px; }
+html.phone .modal-media-side { width: auto; }
+html.phone .modal-actions { gap: 8px; }
+html.phone .modal-actions .spacer { display: none; }
+html.phone .modal-actions .btn { flex: 1 1 0; min-width: 0; }
+html.phone .btn {
   height: 48px;
   padding: 0 14px;
   border: none;
@@ -650,36 +650,36 @@ html.android .btn {
   white-space: nowrap;
   transition: transform 0.2s, opacity 0.2s;
 }
-html.android .btn:active { transform: scale(0.97); }
-html.android .btn-ghost { background: var(--fill); color: var(--label); }
-html.android .btn-ghost.danger { color: var(--danger); }
-html.android .btn-danger { background: var(--fill); color: var(--danger); }
-html.android .confirm-modal .btn-danger,
-html.android .danger-option .btn-danger { background: var(--danger); color: #fff; }
-html.android .btn:disabled { opacity: 0.4; }
-html.android .a-media-btns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-html.android .a-media-btns .a-btn { width: 100%; }
-html.android .adjust-cover-btn { width: 100%; justify-content: center; }
-html.android .modal-media-actions { display: flex; flex-direction: column; gap: 10px; }
-html.android .rt-toolbar { gap: 4px; padding: 6px; flex-wrap: wrap; }
-html.android .rt-toolbar button { width: 40px; height: 40px; border-radius: 10px; }
-html.android .rt-wrap [contenteditable] { font-size: 16px; line-height: 1.5; min-height: 140px; }
-html.android .pdf-row { min-height: 48px; }
-html.android .pdf-open { min-height: 48px; font-size: 15px; }
-html.android .pdf-remove { width: 40px; height: 40px; }
-html.android .modal-image-remove { width: 32px; height: 32px; }
-html.android .img-rotate button { width: 40px; height: 40px; }
-html.android .label-trigger { height: 48px; border: none; border-radius: 24px; background: var(--field); padding: 0 16px; font-size: 15px; }
-html.android .label-popover { width: min(300px, calc(100vw - 32px)); border: none; border-radius: 16px; background: var(--group); }
-html.android .modal-field-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-html.android .label-caption { font-size: 15px; color: var(--label); }
-html.android .local-only-note { font-size: 13px; line-height: 1.4; }
-html.android .a-editor-rows { margin-top: 4px; }
+html.phone .btn:active { transform: scale(0.97); }
+html.phone .btn-ghost { background: var(--fill); color: var(--label); }
+html.phone .btn-ghost.danger { color: var(--danger); }
+html.phone .btn-danger { background: var(--fill); color: var(--danger); }
+html.phone .confirm-modal .btn-danger,
+html.phone .danger-option .btn-danger { background: var(--danger); color: #fff; }
+html.phone .btn:disabled { opacity: 0.4; }
+html.phone .a-media-btns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+html.phone .a-media-btns .a-btn { width: 100%; }
+html.phone .adjust-cover-btn { width: 100%; justify-content: center; }
+html.phone .modal-media-actions { display: flex; flex-direction: column; gap: 10px; }
+html.phone .rt-toolbar { gap: 4px; padding: 6px; flex-wrap: wrap; }
+html.phone .rt-toolbar button { width: 40px; height: 40px; border-radius: 10px; }
+html.phone .rt-wrap [contenteditable] { font-size: 16px; line-height: 1.5; min-height: 140px; }
+html.phone .pdf-row { min-height: 48px; }
+html.phone .pdf-open { min-height: 48px; font-size: 15px; }
+html.phone .pdf-remove { width: 40px; height: 40px; }
+html.phone .modal-image-remove { width: 32px; height: 32px; }
+html.phone .img-rotate button { width: 40px; height: 40px; }
+html.phone .label-trigger { height: 48px; border: none; border-radius: 24px; background: var(--field); padding: 0 16px; font-size: 15px; }
+html.phone .label-popover { width: min(300px, calc(100vw - 32px)); border: none; border-radius: 16px; background: var(--group); }
+html.phone .modal-field-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+html.phone .label-caption { font-size: 15px; color: var(--label); }
+html.phone .local-only-note { font-size: 13px; line-height: 1.4; }
+html.phone .a-editor-rows { margin-top: 4px; }
 
 /* Small windows over the page: a question, the welcome, the link box. */
-html.android .confirm-modal,
-html.android .settings-modal,
-html.android .cover-modal {
+html.phone .confirm-modal,
+html.phone .settings-modal,
+html.phone .cover-modal {
   width: 100%;
   max-width: 420px;
   padding: 22px 20px 18px;
@@ -687,15 +687,15 @@ html.android .cover-modal {
   border-radius: 24px;
   background: var(--sheet);
 }
-html.android .confirm-message { margin: 0; font-size: 16px; line-height: 1.45; text-align: center; color: var(--label); }
-html.android .settings-title { font-size: 20px; font-weight: 700; color: var(--label); }
-html.android .modal-text { font-size: 15px; line-height: 1.5; }
-html.android .pdf-choice .btn { height: auto; min-height: 48px; white-space: normal; padding: 8px 16px; }
-html.android .a-zoom { width: 100%; height: 48px; margin: 0; accent-color: var(--accent); }
+html.phone .confirm-message { margin: 0; font-size: 16px; line-height: 1.45; text-align: center; color: var(--label); }
+html.phone .settings-title { font-size: 20px; font-weight: 700; color: var(--label); }
+html.phone .modal-text { font-size: 15px; line-height: 1.5; }
+html.phone .pdf-choice .btn { height: auto; min-height: 48px; white-space: normal; padding: 8px 16px; }
+html.phone .a-zoom { width: 100%; height: 48px; margin: 0; accent-color: var(--accent); }
 
 /* ── Settings ── */
-html.android .a-sheet .account-panel { gap: 10px; }
-html.android .account-input {
+html.phone .a-sheet .account-panel { gap: 10px; }
+html.phone .account-input {
   height: 52px;
   padding: 0 16px;
   border: none;
@@ -703,38 +703,38 @@ html.android .account-input {
   background: var(--field);
   font-size: 16px;
 }
-html.android .account-input:focus { box-shadow: inset 0 0 0 1.5px var(--accent); }
-html.android .account-actions { display: flex; gap: 10px; }
-html.android .account-actions .btn { flex: 1 1 0; min-width: 0; }
-html.android .account-links { gap: 4px 16px; }
-html.android .account-link { min-height: 44px; display: inline-flex; align-items: center; font-size: 14px; }
-html.android .account-hint, html.android .account-status { font-size: 13px; line-height: 1.45; }
+html.phone .account-input:focus { box-shadow: inset 0 0 0 1.5px var(--accent); }
+html.phone .account-actions { display: flex; gap: 10px; }
+html.phone .account-actions .btn { flex: 1 1 0; min-width: 0; }
+html.phone .account-links { gap: 4px 16px; }
+html.phone .account-link { min-height: 44px; display: inline-flex; align-items: center; font-size: 14px; }
+html.phone .account-hint, html.phone .account-status { font-size: 13px; line-height: 1.45; }
 
 /* ── Archive and Danger Zone ── */
-html.android .archive-view,
-html.android .danger-view { padding: 0 16px 24px; }
-html.android .archive-head { margin-bottom: 12px; }
-html.android .archive-sub { font-size: 14px; line-height: 1.45; color: var(--label-2); }
-html.android .archive-grid { grid-template-columns: minmax(0, 1fr); gap: 10px; }
-html.android .archive-card { padding: 14px 16px; border: none; border-radius: 16px; background: var(--surface); }
-html.android .archive-card-actions { display: flex; gap: 10px; margin-top: 12px; }
-html.android .archive-card-actions .btn { flex: 1 1 0; }
-html.android .danger-list { gap: 10px; }
-html.android .danger-option { flex-direction: column; align-items: stretch; gap: 12px; padding: 16px; border: none; border-radius: 16px; background: var(--surface); }
-html.android .danger-option h3 { font-size: 16px; }
-html.android .danger-option p { font-size: 14px; line-height: 1.45; }
+html.phone .archive-view,
+html.phone .danger-view { padding: 0 16px 24px; }
+html.phone .archive-head { margin-bottom: 12px; }
+html.phone .archive-sub { font-size: 14px; line-height: 1.45; color: var(--label-2); }
+html.phone .archive-grid { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+html.phone .archive-card { padding: 14px 16px; border: none; border-radius: 16px; background: var(--surface); }
+html.phone .archive-card-actions { display: flex; gap: 10px; margin-top: 12px; }
+html.phone .archive-card-actions .btn { flex: 1 1 0; }
+html.phone .danger-list { gap: 10px; }
+html.phone .danger-option { flex-direction: column; align-items: stretch; gap: 12px; padding: 16px; border: none; border-radius: 16px; background: var(--surface); }
+html.phone .danger-option h3 { font-size: 16px; }
+html.phone .danger-option p { font-size: 14px; line-height: 1.45; }
 
 /* A tablet or a Chromebook: the page keeps a readable width. */
 @media (min-width: 700px) {
-  html.android .cards, html.android .archive-view, html.android .danger-view { padding-left: max(16px, calc(50% - 320px)); padding-right: max(16px, calc(50% - 320px)); }
+  html.phone .cards, html.phone .archive-view, html.phone .danger-view { padding-left: max(16px, calc(50% - 320px)); padding-right: max(16px, calc(50% - 320px)); }
   .a-sheet { max-width: 560px; margin: 0 auto; }
-  html.android .modal { max-width: 720px; margin: 0 auto; }
-  html.android .modal-overlay:has(> .modal) { background: var(--bg); }
+  html.phone .modal { max-width: 720px; margin: 0 auto; }
+  html.phone .modal-overlay:has(> .modal) { background: var(--bg); }
   .a-snack { left: 50%; right: auto; width: max-content; max-width: 560px; transform: translateX(-50%); animation: a-fade-in 0.3s ease; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  html.android *, html.android *::before, html.android *::after { animation: none !important; transition: none !important; }
+  html.phone *, html.phone *::before, html.phone *::after { animation: none !important; transition: none !important; }
 }
 
 /* ── The purchase pages and the card in Settings ── */
@@ -779,39 +779,39 @@ html.android .danger-option p { font-size: 14px; line-height: 1.45; }
 .gp-card-title { font-size: 16px; font-weight: 600; color: var(--label); }
 .gp-card-text { font-size: 13px; color: var(--label-2); margin-top: 2px; }
 .gp-card-btn { height: 48px; border: none; border-radius: 24px; background: var(--accent); color: #fff; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
-.android .gp-page-restore:active, .android .gp-page-close:active { opacity: 0.6; }
+.phone .gp-page-restore:active, .phone .gp-page-close:active { opacity: 0.6; }
 /* ── Small additions ── */
 .a-empty .a-btn { display: flex; margin: 18px auto 0; }
-html.android .card { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
-html.android .cover-frame { touch-action: none; }
-html.android .a-row > .a-row-label { flex: 1 1 auto; }
-html.android .menu-overlay { background: transparent; }
-html.android ::-webkit-scrollbar { width: 0; height: 0; }
+html.phone .card { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+html.phone .cover-frame { touch-action: none; }
+html.phone .a-row > .a-row-label { flex: 1 1 auto; }
+html.phone .menu-overlay { background: transparent; }
+html.phone ::-webkit-scrollbar { width: 0; height: 0; }
 .a-tab.a-tab-add { width: 48px; }
-html.android .account-sep { display: none; }
-html.android .account-link { min-height: 48px; }
+html.phone .account-sep { display: none; }
+html.phone .account-link { min-height: 48px; }
 
 /* ── The note's page: everything runs the width, one thing under another ── */
-html.android .modal-media-main { flex: 0 0 auto; }
-html.android .modal-media-side { width: 100%; align-items: stretch; gap: 14px; padding-left: 0; border-left: none; }
-html.android .modal-media-actions { width: 100%; }
-html.android .modal-media-actions .adjust-cover-btn { justify-content: center; }
-html.android .rt-wrap { min-height: 220px; }
-html.android .rt-toolbar { gap: 3px; padding: 0; flex-wrap: nowrap; }
-html.android .rt-btn { flex: 1 1 0; width: auto; height: 44px; border: none; border-radius: 12px; background: var(--fill); color: var(--label); }
-html.android .rt-btn.is-on { background: var(--tint-bg); color: var(--accent-text); }
-html.android .rt-editor { font-size: 16px; line-height: 1.5; padding: 14px 16px; border: none; border-radius: 16px; background: var(--field); }
-html.android .rt-editor:focus { box-shadow: inset 0 0 0 1.5px var(--accent); outline: none; }
-html.android .modal-images { display: flex; flex-direction: column; flex-wrap: nowrap; gap: 10px; }
-html.android .modal-image { border: none; border-radius: 16px; background: var(--surface); }
-html.android .modal-image.is-cover { box-shadow: inset 0 0 0 2px var(--accent); }
-html.android .modal-image-img { width: 100%; max-width: none; max-height: 220px; object-fit: contain; background: #000; }
-html.android .note-image-loading.modal-image-img { height: 160px; }
-html.android .cover-badge { top: 10px; left: 10px; padding: 4px 12px; font-size: 12px; pointer-events: none; }
-html.android .set-cover-hint { top: 10px; left: 10px; transform: none; opacity: 1; padding: 4px 12px; font-size: 12px; }
-html.android .modal-image-remove { top: 8px; right: 8px; width: 36px; height: 36px; border-radius: 50%; font-size: 14px; opacity: 1; }
-html.android .modal-image-remove::after { content: ""; position: absolute; inset: -6px; }
-html.android .modal-image-sizes {
+html.phone .modal-media-main { flex: 0 0 auto; }
+html.phone .modal-media-side { width: 100%; align-items: stretch; gap: 14px; padding-left: 0; border-left: none; }
+html.phone .modal-media-actions { width: 100%; }
+html.phone .modal-media-actions .adjust-cover-btn { justify-content: center; }
+html.phone .rt-wrap { min-height: 220px; }
+html.phone .rt-toolbar { gap: 3px; padding: 0; flex-wrap: nowrap; }
+html.phone .rt-btn { flex: 1 1 0; width: auto; height: 44px; border: none; border-radius: 12px; background: var(--fill); color: var(--label); }
+html.phone .rt-btn.is-on { background: var(--tint-bg); color: var(--accent-text); }
+html.phone .rt-editor { font-size: 16px; line-height: 1.5; padding: 14px 16px; border: none; border-radius: 16px; background: var(--field); }
+html.phone .rt-editor:focus { box-shadow: inset 0 0 0 1.5px var(--accent); outline: none; }
+html.phone .modal-images { display: flex; flex-direction: column; flex-wrap: nowrap; gap: 10px; }
+html.phone .modal-image { border: none; border-radius: 16px; background: var(--surface); }
+html.phone .modal-image.is-cover { box-shadow: inset 0 0 0 2px var(--accent); }
+html.phone .modal-image-img { width: 100%; max-width: none; max-height: 220px; object-fit: contain; background: #000; }
+html.phone .note-image-loading.modal-image-img { height: 160px; }
+html.phone .cover-badge { top: 10px; left: 10px; padding: 4px 12px; font-size: 12px; pointer-events: none; }
+html.phone .set-cover-hint { top: 10px; left: 10px; transform: none; opacity: 1; padding: 4px 12px; font-size: 12px; }
+html.phone .modal-image-remove { top: 8px; right: 8px; width: 36px; height: 36px; border-radius: 50%; font-size: 14px; opacity: 1; }
+html.phone .modal-image-remove::after { content: ""; position: absolute; inset: -6px; }
+html.phone .modal-image-sizes {
   position: static;
   display: flex;
   flex-wrap: wrap;
@@ -823,21 +823,135 @@ html.android .modal-image-sizes {
   font-size: 13px;
   pointer-events: auto;
 }
-html.android .modal-image-sizes span { display: inline; }
-html.android .img-compress { min-height: 48px; margin: 0 auto 0 0; gap: 10px; font-size: 15px; font-weight: 500; color: var(--label); }
-html.android .img-compress input { width: 22px; height: 22px; }
-html.android .img-rotate { gap: 8px; margin: 0; order: 3; }
-html.android .img-rotate button { position: relative; width: 40px; height: 40px; border-radius: 50%; background: var(--fill); color: var(--label); font-size: 18px; }
-html.android .img-rotate button::after { content: ""; position: absolute; inset: -4px; }
-html.android .pdf-open { padding: 0 14px; border: none; border-radius: 14px; background: var(--surface); }
-html.android .pdf-remove { position: relative; border: none; border-radius: 50%; background: var(--fill); color: var(--label); }
-html.android .pdf-remove::after { content: ""; position: absolute; inset: -4px; }
-html.android .label-trigger { min-width: 160px; }
-html.android .attach-error { font-size: 14px; }
-html.android .rt-toolbar .rt-btn { width: auto; height: 44px; border-radius: 12px; }
-html.android .sort-menu .context-menu-open { width: 100%; border: none; background: transparent; color: var(--label); }
-html.android .sort-menu .context-menu-open:active { background: var(--fill); }
-.a-close::after, html.android .settings-close::after { inset: -6px; }
-html.android .board-tool { position: relative; }
-html.android .board-tool::after { content: ""; position: absolute; inset: -4px; }
-html.android .rt-toolbar .rt-btn { height: 48px; }
+html.phone .modal-image-sizes span { display: inline; }
+html.phone .img-compress { min-height: 48px; margin: 0 auto 0 0; gap: 10px; font-size: 15px; font-weight: 500; color: var(--label); }
+html.phone .img-compress input { width: 22px; height: 22px; }
+html.phone .img-rotate { gap: 8px; margin: 0; order: 3; }
+html.phone .img-rotate button { position: relative; width: 40px; height: 40px; border-radius: 50%; background: var(--fill); color: var(--label); font-size: 18px; }
+html.phone .img-rotate button::after { content: ""; position: absolute; inset: -4px; }
+html.phone .pdf-open { padding: 0 14px; border: none; border-radius: 14px; background: var(--surface); }
+html.phone .pdf-remove { position: relative; border: none; border-radius: 50%; background: var(--fill); color: var(--label); }
+html.phone .pdf-remove::after { content: ""; position: absolute; inset: -4px; }
+html.phone .label-trigger { min-width: 160px; }
+html.phone .attach-error { font-size: 14px; }
+html.phone .rt-toolbar .rt-btn { width: auto; height: 44px; border-radius: 12px; }
+html.phone .sort-menu .context-menu-open { width: 100%; border: none; background: transparent; color: var(--label); }
+html.phone .sort-menu .context-menu-open:active { background: var(--fill); }
+.a-close::after, html.phone .settings-close::after { inset: -6px; }
+html.phone .board-tool { position: relative; }
+html.phone .board-tool::after { content: ""; position: absolute; inset: -4px; }
+html.phone .rt-toolbar .rt-btn { height: 48px; }
+
+/* ════════════════════════════════════════════════════════════════════
+   iPhone and iPad: the same layout as the phones above, in the system font,
+   reaching every edge of the screen. The web view is told not to inset the
+   page (lib.rs, setup), so the page pads the clock, the camera, the home
+   indicator and the sides itself (app-related/apple/ios/iOS_ui.txt).
+   ════════════════════════════════════════════════════════════════════ */
+html.ios {
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, monospace;
+}
+html.ios, html.ios body { overscroll-behavior: none; }
+html.ios #root { position: fixed; inset: 0; height: auto; }
+html.ios .app { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); }
+html.ios .a-top { padding-top: calc(10px + env(safe-area-inset-top)); }
+html.ios .global-footer { height: calc(48px + env(safe-area-inset-bottom)); padding-bottom: env(safe-area-inset-bottom); }
+html.ios .a-fab { right: calc(16px + env(safe-area-inset-right)); bottom: calc(64px + env(safe-area-inset-bottom)); }
+html.ios .a-snack { bottom: calc(64px + env(safe-area-inset-bottom)); }
+html.ios .sidebar { padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); padding-left: env(safe-area-inset-left); box-sizing: border-box; }
+html.ios .a-sheet { padding-bottom: calc(16px + env(safe-area-inset-bottom)); padding-left: calc(16px + env(safe-area-inset-left)); padding-right: calc(16px + env(safe-area-inset-right)); }
+html.ios .a-sheet.tall { max-height: calc(100% - 12px - env(safe-area-inset-top)); }
+html.ios .a-search { padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+html.ios .modal-overlay { padding-top: calc(20px + env(safe-area-inset-top)); padding-bottom: calc(20px + env(safe-area-inset-bottom)); }
+html.ios .modal-overlay:has(> .modal) { padding: 0; }
+html.ios .modal { padding-top: calc(10px + env(safe-area-inset-top)); padding-bottom: calc(12px + env(safe-area-inset-bottom)); padding-left: calc(16px + env(safe-area-inset-left)); padding-right: calc(16px + env(safe-area-inset-right)); }
+
+/* The trial bar: what is left of the trial on the left, the one Buy button on
+   the right at its label's width (free_trial_model.txt). */
+html.phone .trial-bar { padding: 8px 16px; border-bottom: 0.5px solid var(--sep); background: rgba(var(--accent-rgb), 0.1); }
+html.phone .trial-bar-text { font-size: 13px; color: var(--label); }
+html.phone .trial-bar .btn { position: relative; height: 34px; padding: 0 14px; border-radius: 17px; background: var(--accent); color: #fff; font-size: 13px; }
+html.phone .trial-bar .btn::after { content: ""; position: absolute; inset: -6px -4px; }
+
+/* The purchase page on iPhone and iPad (paywall_layout.txt sections 4 and 5):
+   one column of at most 440, the top part scrolls, the message, the button,
+   the small print and Restore pinned at the bottom. */
+html.ios .buy-page {
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+  background: radial-gradient(120% 55% at 50% 0%, rgba(var(--accent-rgb), 0.12), transparent 70%), var(--bg);
+}
+html.ios .buy-page-top { flex-shrink: 0; display: flex; align-items: center; height: 20px; padding: env(safe-area-inset-top) 4px 0; box-sizing: content-box; }
+html.ios .buy-page-top.with-close { height: 48px; }
+html.ios .buy-page-close { color: var(--label-2); }
+html.ios .buy-page-close:active { opacity: 0.6; }
+html.ios .buy-page-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+html.ios .buy-page-col { width: 100%; max-width: 440px; margin: 0 auto; padding: 0 20px; box-sizing: border-box; display: flex; flex-direction: column; }
+html.ios .buy-page-scroll .buy-page-col { gap: 12px; padding-bottom: 12px; }
+html.ios .buy-page-bottom { flex-shrink: 0; padding: 6px 0 max(8px, env(safe-area-inset-bottom)); }
+html.ios .buy-page-icon { box-shadow: 0 10px 30px rgba(var(--accent-rgb), 0.35); }
+html.ios .buy-page-price { border-color: var(--accent); background: rgba(var(--accent-rgb), 0.12); }
+html.ios .buy-page-plan { color: var(--accent-text); }
+html.ios .buy-page-title, html.ios .buy-page-price strong, html.ios .buy-page-steps strong, html.ios .buy-page-benefits li { color: var(--label); }
+html.ios .buy-page-line, html.ios .buy-page-paid, html.ios .buy-page-steps span, html.ios .buy-page-small, html.ios .buy-page-msg.note, html.ios .buy-page-restore { color: var(--label-2); }
+html.ios .buy-page-benefits { border: none; background: var(--surface); }
+html.ios .buy-page-benefits li + li { border-top: 0.5px solid var(--sep); }
+html.ios .buy-page-tick { background: var(--tint-bg); color: var(--accent-text); }
+html.ios .buy-page-main { box-shadow: 0 8px 24px rgba(var(--accent-rgb), 0.3); }
+html.ios .buy-page-main:active { filter: brightness(1.1); }
+html.ios .buy-page-restore:active { opacity: 0.6; }
+@media (max-width: 380px) {
+  html.ios .buy-page-benefits li { gap: 10px; padding: 10px 12px; font-size: 13.5px; }
+}
+
+/* An attached PDF on its own page (iPhone and iPad, PdfViewer in App.tsx). */
+.pdf-view { position: fixed; inset: 0; z-index: 140; display: flex; flex-direction: column; background: var(--bg); animation: a-sheet-up 0.36s cubic-bezier(0.32, 0.72, 0, 1); }
+.pdf-view-head {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: calc(8px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) 8px calc(16px + env(safe-area-inset-left));
+  border-bottom: 0.5px solid var(--sep);
+}
+.pdf-view-title { flex: 1 1 auto; min-width: 0; font-size: 17px; font-weight: 600; color: var(--label); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pdf-view-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 12px calc(12px + env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left)); }
+.pdf-view-pages { display: flex; flex-direction: column; gap: 12px; }
+.pdf-view-page { display: block; width: 100%; height: auto; border-radius: 6px; background: #fff; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25); }
+.pdf-view-note { margin: 40px 0 0; text-align: center; font-size: 15px; color: var(--label-2); }
+/* The bar's words wrap on the narrowest phones rather than lose their end. */
+html.phone .trial-bar-text { white-space: normal; line-height: 1.3; }
+
+/* An iPad 900 wide or more: the boards stand beside the notes, 236 wide, and
+   the boards button folds them away (app_related/apple/ipadOS/user-experience.txt,
+   AT 900 AND WIDER THE SIDEBAR STANDS BESIDE THE CONTENT). */
+@media (min-width: 900px) {
+  html.ios .sidebar,
+  html.ios .sidebar.collapsed {
+    position: relative;
+    top: auto;
+    bottom: auto;
+    z-index: auto;
+    width: 236px;
+    flex: 0 0 236px;
+    transform: none;
+    box-shadow: none;
+    border-right: 0.5px solid var(--sep);
+    padding: 0;
+    transition: margin-left 0.35s cubic-bezier(0.32, 0.72, 0, 1), visibility 0s linear 0s;
+  }
+  html.ios .board-item { min-height: 44px; padding: 0 4px 0 12px; gap: 8px; }
+  html.ios .board-tool { position: relative; width: 32px; height: 32px; }
+  html.ios .board-tool::after { content: ""; position: absolute; inset: -6px; }
+  html.ios .sidebar.collapsed {
+    margin-left: -236px;
+    visibility: hidden;
+    transition: margin-left 0.35s cubic-bezier(0.32, 0.72, 0, 1), visibility 0s linear 0.35s;
+  }
+}
+/* The notes on an iPad: one column, 760 at most, centred. */
+@media (min-width: 700px) {
+  html.ios .cards, html.ios .archive-view, html.ios .danger-view { padding-left: max(16px, calc(50% - 380px)); padding-right: max(16px, calc(50% - 380px)); }
+  html.ios .a-search-head, html.ios .a-search-list { width: 100%; max-width: 760px; margin: 0 auto; box-sizing: border-box; }
+}

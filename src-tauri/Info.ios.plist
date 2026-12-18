@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- The app encrypts nothing of its own: account sync goes over the
+	     system's HTTPS, which is exempt. Answers App Store Connect's export
+	     compliance question for every build. -->
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
+	<!-- Add Image offers Take Photo on a real iPhone; without this line the
+	     app is closed the moment the camera is chosen. -->
+	<key>NSCameraUsageDescription</key>
+	<string>NoteStash uses the camera only when you choose Take Photo to add a picture to a note.</string>
+</dict>
+</plist>

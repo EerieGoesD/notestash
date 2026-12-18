@@ -9,7 +9,9 @@
     "build": "tsc && vite build",
     "preview": "vite preview",
     "tauri": "tauri",
-    "build:mas": "bash scripts/build-mas.sh"
+    "build:mas": "bash scripts/build-mas.sh",
+    "ios:build": "cp src-tauri/icons/ios/*.png src-tauri/gen/apple/Assets.xcassets/AppIcon.appiconset/ && tauri ios build --export-method app-store-connect",
+    "ios:sim": "cp src-tauri/icons/ios/*.png src-tauri/gen/apple/Assets.xcassets/AppIcon.appiconset/ && tauri ios build --target x86_64 --debug"
   },
   "dependencies": {
     "@tauri-apps/api": "^2",

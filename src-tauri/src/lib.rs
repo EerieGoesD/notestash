@@ -9,7 +9,7 @@ mod licensing;
 #[cfg(target_os = "android")]
 #[path = "licensing_android.rs"]
 mod licensing;
-#[cfg(any(target_os = "macos", target_os = "android"))]
+#[cfg(any(target_os = "macos", target_os = "ios", target_os = "android"))]
 mod usage;
 
 /// Where the app keeps its own files. On Android the app's data folder also
@@ -211,6 +211,50 @@ async fn import_board(app: tauri::AppHandle, path: String) -> Result<String, Str
     .map_err(|e| e.to_string())?
 }
 
+/// iPhone and iPad: the save box copies a file that already sits in the
+/// app's Documents folder (app-related/apple/ios/saving_files.txt), so the
+/// backup is written there under the name the box shows before it opens.
+#[tauri::command]
+async fn stage_export(app: tauri::AppHandle, file_name: String, data: String) -> Result<(), String> {
+    if !licensing::has_access(&app).await {
+        return Err(licensing::TRIAL_ENDED.to_string());
+    }
+    #[cfg(target_os = "ios")]
+    {
+        let dir = documents_dir()?;
+        std::fs::create_dir_all(&dir).map_err(|e| format!("cannot export board: {}", e))?;
+        std::fs::write(dir.join(safe_name(&file_name)?), data)
+            .map_err(|e| format!("cannot export board: {}", e))
+    }
+    #[cfg(not(target_os = "ios"))]
+    {
+        let _ = (file_name, data);
+        Err("not used on this platform".to_string())
+    }
+}
+
+/// The staged copy goes once the save box has closed, saved or not.
+#[tauri::command]
+fn unstage_export(file_name: String) -> Result<(), String> {
+    #[cfg(target_os = "ios")]
+    {
+        let _ = std::fs::remove_file(documents_dir()?.join(safe_name(&file_name)?));
+        Ok(())
+    }
+    #[cfg(not(target_os = "ios"))]
+    {
+        let _ = file_name;
+        Ok(())
+    }
+}
+
+#[cfg(target_os = "ios")]
+fn documents_dir() -> Result<PathBuf, String> {
+    std::env::var_os("HOME")
+        .map(|h| PathBuf::from(h).join("Documents"))
+        .ok_or_else(|| "no Documents folder".to_string())
+}
+
 /// Save a pasted image (base64) to the images folder under the given file name.
 #[tauri::command]
 async fn save_image(app: tauri::AppHandle, file_name: String, data_base64: String) -> Result<(), String> {
@@ -383,11 +427,11 @@ fn usage() -> (String, String) {
     {
         read_usage()
     }
-    #[cfg(any(target_os = "macos", target_os = "android"))]
+    #[cfg(any(target_os = "macos", target_os = "ios", target_os = "android"))]
     {
         usage::read_usage()
     }
-    #[cfg(not(any(windows, target_os = "macos", target_os = "android")))]
+    #[cfg(not(any(windows, target_os = "macos", target_os = "ios", target_os = "android")))]
     {
         ("n/a".to_string(), "n/a".to_string())
     }
@@ -467,11 +511,30 @@ fn cache_size(app: tauri::AppHandle) -> CacheSize {
 }
 
 /// The Mac's title bar follows the app's theme, not the system's.
-#[cfg(not(target_os = "android"))]
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
 #[tauri::command]
 fn set_window_theme(window: tauri::Window, theme: String) -> Result<(), String> {
     let t = if theme == "light" { tauri::Theme::Light } else { tauri::Theme::Dark };
     window.set_theme(Some(t)).map_err(|e| e.to_string())
+}
+
+/// iPhone and iPad: the clock and battery at the top follow the app's theme,
+/// not the phone's, or they vanish on a page of the same colour. The window
+/// is given the app's light or dark look (overrideUserInterfaceStyle).
+#[cfg(target_os = "ios")]
+#[tauri::command]
+fn set_window_theme(webview: tauri::Webview, theme: String) -> Result<(), String> {
+    let style: isize = if theme == "light" { 1 } else { 2 };
+    webview
+        .with_webview(move |platform| unsafe {
+            use objc2::{msg_send, runtime::AnyObject};
+            let web_view = platform.inner() as *mut AnyObject;
+            let window: *mut AnyObject = msg_send![web_view, window];
+            if !window.is_null() {
+                let _: () = msg_send![window, setOverrideUserInterfaceStyle: style];
+            }
+        })
+        .map_err(|e| e.to_string())
 }
 
 /// On Android the frame is the strips behind the status bar and the navigation
@@ -568,8 +631,9 @@ pub fn run() {
     let mut builder = tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init());
-    // StoreKit for the Mac App Store's trial and purchase (licensing.rs).
-    #[cfg(target_os = "macos")]
+    // StoreKit for the App Store's trial and purchase, on the Mac and on
+    // iPhone and iPad (licensing.rs).
+    #[cfg(any(target_os = "macos", target_os = "ios"))]
     {
         builder = builder.plugin(tauri_plugin_iap::init());
     }
@@ -589,11 +653,38 @@ pub fn run() {
             .plugin(tauri_plugin_fs::init());
     }
     builder
+        .setup(|_app| {
+            // On iPhone and iPad the web view's scroll area is inset by the
+            // notch and the home indicator, so the page lays out in the
+            // middle of the screen and the system paints the strips above and
+            // below in its own colour. Turning that off lets the page cover
+            // the whole screen; the CSS pads the edges with the safe-area
+            // values instead (app-related/apple/ios/iOS_ui.txt).
+            #[cfg(target_os = "ios")]
+            {
+                use tauri::Manager;
+                if let Some(window) = _app.get_webview_window("main") {
+                    let _ = window.with_webview(|webview| unsafe {
+                        use objc2::{msg_send, runtime::AnyObject};
+                        let web_view = webview.inner() as *mut AnyObject;
+                        let scroll_view: *mut AnyObject = msg_send![web_view, scrollView];
+                        // UIScrollViewContentInsetAdjustmentNever
+                        let _: () = msg_send![scroll_view, setContentInsetAdjustmentBehavior: 2isize];
+                        // The page never scrolls as a whole, only the lists
+                        // inside it do.
+                        let _: () = msg_send![scroll_view, setBounces: false];
+                    });
+                }
+            }
+            Ok(())
+        })
         .invoke_handler(tauri::generate_handler![
             load_board,
             save_board,
             export_board,
             import_board,
+            stage_export,
+            unstage_export,
             save_image,
             load_image,
             delete_image,

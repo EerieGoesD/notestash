@@ -1,12 +1,27 @@
-// The Mac App Store's 7-day free trial and one-time purchase. The layout is
+// The App Store's 7-day free trial and one-time purchase, on the Mac and on
+// iPhone and iPad. The layout is
 // app-related/apple/paywall_layout.txt and every string is from
 // free_trial_model.txt, PAYWALL WORDING. Windows has no purchase at all:
 // nothing here shows there and nothing is locked.
 import { useCallback, useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 
+// Drawn, not typed: the iPhone's web view shows ✓ and ✕ as a box.
+const TICK = (
+  <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M5 12.5l4.5 4.5L19 7.5" />
+  </svg>
+);
+const CROSS = (
+  <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
+    <path d="M6.5 6.5l11 11M17.5 6.5l-11 11" />
+  </svg>
+);
+
 export const isMac =
   /Macintosh|Mac OS X/.test(navigator.userAgent) && !(navigator.maxTouchPoints > 1);
+// iPhone and iPad (public/platform.js sets the class before the first render).
+export const isIOS = document.documentElement.classList.contains("ios");
 
 const APP_NAME = "NoteStash";
 // Must match TRIAL_MS in licensing.rs.
@@ -20,7 +35,9 @@ const NO_PURCHASE = "No purchase found for this Apple ID.";
 const RESTORED = "Purchase restored.";
 const CANCEL_NOTE = "Purchase canceled.";
 const WHAT_STOPS = "adding and editing notes";
-const APP_LINE = "A fast, private note board for your Mac.";
+const APP_LINE = isIOS
+  ? "A fast, private note board for your iPhone and iPad."
+  : "A fast, private note board for your Mac.";
 const BENEFITS = [
   "Boards and columns you drag around",
   "Search every note on every board",
@@ -35,7 +52,7 @@ const DEV_KEY = "notestash_dev_license";
 const DEV_PRICE = "4,99 €";
 const devPreview = import.meta.env.DEV ? localStorage.getItem(DEV_KEY) || "" : "";
 
-export const storeBuild = isMac || !!devPreview;
+export const storeBuild = isMac || isIOS || !!devPreview;
 
 type Lic = {
   owned: boolean;
@@ -310,11 +327,110 @@ export function BuyPage({ p }: { p: Purchase }) {
   const stops = WHAT_STOPS.charAt(0).toUpperCase() + WHAT_STOPS.slice(1);
   const label = kind === "start" ? "Start Free Trial" : price ? `Buy for ${price}` : `Buy ${APP_NAME}`;
 
+  const intro = (
+    <>
+      <div className="buy-page-icon">
+        <Mark />
+      </div>
+      <h2 className="buy-page-title">{title}</h2>
+      <p className="buy-page-line">{line}</p>
+    </>
+  );
+  const benefits = (
+    <ul className="buy-page-benefits">
+      {BENEFITS.map((b) => (
+        <li key={b}>
+          <span className="buy-page-tick">{TICK}</span>
+          {b}
+        </li>
+      ))}
+    </ul>
+  );
+  const priceBox = price ? (
+    <div className="buy-page-price">
+      <span className="buy-page-plan">Lifetime</span>
+      <strong>{price}</strong>
+      <span className="buy-page-paid">Paid once. Not a subscription.</span>
+    </div>
+  ) : null;
+  const steps =
+    kind === "start" ? (
+      <ol className="buy-page-steps">
+        <li>
+          <strong>Today</strong>
+          <span>Every feature, free for {TRIAL_DAYS} days.</span>
+        </li>
+        <li>
+          <strong>Day {TRIAL_DAYS}</strong>
+          <span>The free trial ends. Nothing is charged.</span>
+        </li>
+        <li>
+          <strong>After that</strong>
+          <span>
+            {stops} stop until you buy {APP_NAME}.
+          </span>
+        </li>
+      </ol>
+    ) : null;
+  const message = (
+    <p className={"buy-page-msg" + (msg.note ? " note" : "")} aria-live="polite">
+      {msg.text}
+    </p>
+  );
+  const main = (
+    <button
+      className="buy-page-main"
+      type="button"
+      disabled={busy}
+      onClick={() => (kind === "start" ? void p.startTrial() : void p.buyUnlock(true))}
+    >
+      {label}
+    </button>
+  );
+  const small = kind === "start" ? <p className="buy-page-small">Nothing is charged automatically.</p> : null;
+  const restoreBtn = (
+    <button className="buy-page-restore" type="button" disabled={busy} onClick={() => void p.restore(true)}>
+      Restore Purchases
+    </button>
+  );
+
+  // iPhone and iPad: one column, the top part scrolls and the button is
+  // pinned at the bottom (paywall_layout.txt sections 4 and 5).
+  if (isIOS) {
+    return (
+      <div className="buy-page" role="dialog" aria-modal="true">
+        <div className={"buy-page-top" + (kind === "offer" ? " with-close" : "")}>
+          {kind === "offer" && (
+            <button className="buy-page-close" type="button" aria-label="Not Now" onClick={p.closeOffer}>
+              {CROSS}
+            </button>
+          )}
+        </div>
+        <div className="buy-page-scroll">
+          <div className="buy-page-col">
+            {intro}
+            {priceBox}
+            {steps}
+            {benefits}
+          </div>
+        </div>
+        <div className="buy-page-bottom">
+          <div className="buy-page-col">
+            {message}
+            {main}
+            {small}
+            {restoreBtn}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="buy-page mac" role="dialog" aria-modal="true">
       {kind === "offer" && (
         <button className="buy-page-close" type="button" aria-label="Not Now" onClick={p.closeOffer}>
-          ✕
+          {CROSS}
         </button>
       )}
       <div className="buy-mac">
@@ -327,7 +443,7 @@ export function BuyPage({ p }: { p: Purchase }) {
           <ul className="buy-page-benefits">
             {BENEFITS.map((b) => (
               <li key={b}>
-                <span className="buy-page-tick">✓</span>
+                <span className="buy-page-tick">{TICK}</span>
                 {b}
               </li>
             ))}

@@ -2090,6 +2090,7 @@ dependencies = [
  "base64 0.22.1",
  "jni",
  "libc",
+ "objc2",
  "serde",
  "serde_json",
  "sha2",

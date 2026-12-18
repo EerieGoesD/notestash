@@ -192,11 +192,14 @@ body {
 .view-select:focus { border-color: var(--accent); }
 .context-view-select { width: 100%; box-sizing: border-box; }
 .theme-toggle {
-  padding: 7px 11px;
+  padding: 5px 8px;
   font-size: 14px;
   line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
-.icon-only { padding: 7px 10px; font-size: 15px; line-height: 1; }
+.icon-only { padding: 7px 10px; font-size: 15px; line-height: 1; display: inline-flex; align-items: center; justify-content: center; }
 
 /* ── Buttons ── */
 .btn {
@@ -245,11 +248,9 @@ body {
   padding: 12px 12px 8px 14px;
 }
 .sidebar-title {
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 700;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: var(--text-dim);
+  color: var(--text);
 }
 .sidebar-head-tools { display: flex; align-items: center; gap: 2px; }
 .sort-wrap { position: relative; }
@@ -304,7 +305,7 @@ body {
   padding: 6px 8px 8px;
   border-top: 1px solid var(--border);
 }
-.board-icon { font-size: 14px; line-height: 1; flex-shrink: 0; }
+.board-icon { font-size: 14px; line-height: 1; flex-shrink: 0; display: flex; align-items: center; color: var(--text-dim); }
 .board-item.danger-entry .board-name { color: var(--danger); }
 .board-item.danger-entry:hover { background: rgba(239, 68, 68, 0.12); }
 .board-item.danger-entry.active {
@@ -1571,6 +1572,7 @@ label.settings-row { cursor: pointer; }
   transition: background 0.12s, color 0.12s;
 }
 .label-clear:hover { background: var(--surface2); color: var(--text); }
+.label-clear { display: inline-flex; align-items: center; justify-content: center; gap: 4px; }
 
 /* ── Right-click card menu ── */
 .menu-overlay { position: fixed; inset: 0; z-index: 110; }
@@ -1839,6 +1841,10 @@ label.settings-row { cursor: pointer; }
 .buy-page-close {
   width: 44px;
   height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
   border: none;
   border-radius: 22px;
   background: none;

@@ -1,4 +1,5 @@
-//! The Mac App Store's 7-day free trial, then one purchase for lifetime use
+//! The App Store's 7-day free trial on the Mac, iPhone and iPad, then one
+//! purchase for lifetime use
 //! (app-related/apple/free_trial_model.txt).
 //!
 //! Two non-consumable in-app purchases:
@@ -28,7 +29,7 @@ pub struct Status {
     pub now_ms: i64,
 }
 
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", target_os = "ios"))]
 mod mac {
     use super::Status;
     use serde::{Deserialize, Serialize};
@@ -203,25 +204,25 @@ mod mac {
 }
 
 /// The trial gate for every command that saves, imports or exports.
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", target_os = "ios"))]
 pub async fn has_access(app: &AppHandle) -> bool {
     mac::has_access(app).await
 }
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(any(target_os = "macos", target_os = "ios")))]
 pub async fn has_access(_app: &AppHandle) -> bool {
     true
 }
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(any(target_os = "macos", target_os = "ios")))]
 const NOT_STORE: &str = "Purchases only work in the App Store version of NoteStash.";
 
 #[tauri::command]
 pub async fn iap_status(app: AppHandle) -> Status {
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", target_os = "ios"))]
     {
         mac::status(&app).await
     }
-    #[cfg(not(target_os = "macos"))]
+    #[cfg(not(any(target_os = "macos", target_os = "ios")))]
     {
         let _ = app;
         Status { owned: false, trial_start_ms: 0, store_ready: false, now_ms: 0 }
@@ -230,11 +231,11 @@ pub async fn iap_status(app: AppHandle) -> Status {
 
 #[tauri::command]
 pub async fn iap_price(app: AppHandle) -> String {
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", target_os = "ios"))]
     {
         mac::price(&app).await
     }
-    #[cfg(not(target_os = "macos"))]
+    #[cfg(not(any(target_os = "macos", target_os = "ios")))]
     {
         let _ = app;
         String::new()
@@ -243,11 +244,11 @@ pub async fn iap_price(app: AppHandle) -> String {
 
 #[tauri::command]
 pub async fn iap_start_trial(app: AppHandle) -> Result<i64, String> {
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", target_os = "ios"))]
     {
         mac::start_trial(&app).await
     }
-    #[cfg(not(target_os = "macos"))]
+    #[cfg(not(any(target_os = "macos", target_os = "ios")))]
     {
         let _ = app;
         Err(NOT_STORE.to_string())
@@ -256,11 +257,11 @@ pub async fn iap_start_trial(app: AppHandle) -> Result<i64, String> {
 
 #[tauri::command]
 pub async fn iap_buy(app: AppHandle) -> Result<bool, String> {
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", target_os = "ios"))]
     {
         mac::buy(&app).await
     }
-    #[cfg(not(target_os = "macos"))]
+    #[cfg(not(any(target_os = "macos", target_os = "ios")))]
     {
         let _ = app;
         Err(NOT_STORE.to_string())
@@ -269,11 +270,11 @@ pub async fn iap_buy(app: AppHandle) -> Result<bool, String> {
 
 #[tauri::command]
 pub async fn iap_restore(app: AppHandle) -> Result<(), String> {
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", target_os = "ios"))]
     {
         mac::restore(&app).await
     }
-    #[cfg(not(target_os = "macos"))]
+    #[cfg(not(any(target_os = "macos", target_os = "ios")))]
     {
         let _ = app;
         Err(NOT_STORE.to_string())

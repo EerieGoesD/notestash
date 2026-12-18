@@ -38,6 +38,11 @@
     ],
     "macOS": {
       "minimumSystemVersion": "13.0"
+    },
+    "iOS": {
+      "developmentTeam": "R8G3Q53T4G",
+      "minimumSystemVersion": "15.0",
+      "bundleVersion": "1"
     }
   }
 }

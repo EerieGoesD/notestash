@@ -39,6 +39,13 @@ windows = { version = "0.61", features = [
 libc = "0.2"
 tauri-plugin-iap = "0.9"
 
+# iPhone and iPad: the App Store's 7-day free trial and one-time purchase,
+# the usage line, and telling the web view to reach the screen's edges.
+[target.'cfg(target_os = "ios")'.dependencies]
+libc = "0.2"
+objc2 = "0.6"
+tauri-plugin-iap = "0.9"
+
 # Android (Google Play): the purchase, the calls into MainActivity (system
 # bars, opening a PDF), the usage line, writing a backup where the user chose,
 # and the free trial's start date, which lives on the EERIE Worker keyed by a

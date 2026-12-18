@@ -36,3 +36,11 @@ key.properties
 src-tauri/gen/android/huawei/src/main/assets/agconnect-services.json
 src-tauri/gen/android/huawei/src/main/AndroidManifest.xml
 src-tauri/gen/android/huawei/iap-public-key.txt
+
+# Apple signing profiles never go into git.
+src-tauri/embedded.provisionprofile
+*.provisionprofile
+*.mobileprovision
+*.p8
+*.p12
+.env
