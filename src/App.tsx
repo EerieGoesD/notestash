@@ -13,6 +13,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { save, open } from "@tauri-apps/plugin-dialog";
 import { openPath, openUrl } from "@tauri-apps/plugin-opener";
 import "./App.css";
+import { APP_NAME as BRAND, SUPPORT_SLUG } from "./brand";
 import { BuyPage, isMac, PurchaseAlert, storeBuild, TRIAL_ENDED, TrialBar, usePurchase } from "./purchase";
 import {
   AI, GpCard, GpPage, IS_ANDROID, IS_IOS, IS_PHONE, IS_HUAWEI, PRIVACY_URL, SUPPORT_EMAIL, TERMS_URL, useBack, useGooglePlay,
@@ -489,7 +490,7 @@ function makeFirstBoard(): Board {
         cards: [
           {
             id: uid(),
-            title: "Welcome to NoteStash",
+            title: `Welcome to ${BRAND}`,
             body: IS_PHONE
               ? "Tap the + button to add a note. Hold a note and drag it to move it, and swipe sideways to change column. Open your boards from the button at the top left, search every board with the magnifying glass, and open a note to give it a colored label, an image or a PDF."
               : `Type a quick note below, hit Add, then drag cards between columns. Add more boards in the sidebar on the left, search every board from the box up top, ${isMac ? "Control-click" : "right-click"} a note to give it a colored label, and paste an image into an open note to attach it.`,
@@ -1806,7 +1807,7 @@ export default function App() {
   const deleteEverything = async () => {
     if (
       !(await confirmDelete(
-        "Reset NoteStash and delete EVERYTHING - all boards, columns, notes, labels, and images? This cannot be undone.",
+        `Reset ${BRAND} and delete EVERYTHING - all boards, columns, notes, labels, and images? This cannot be undone.`,
         "Delete everything"
       ))
     )
@@ -2140,7 +2141,7 @@ export default function App() {
     try {
       const picked = await save({
         defaultPath: fileName,
-        filters: [{ name: "NoteStash backup", extensions: ["json"] }],
+        filters: [{ name: `${BRAND} backup`, extensions: ["json"] }],
       });
       return !!picked;
     } finally {
@@ -2157,7 +2158,7 @@ export default function App() {
       }
       const path = await save({
         defaultPath: "notestash-backup.json",
-        filters: [{ name: "NoteStash backup", extensions: ["json"] }],
+        filters: [{ name: `${BRAND} backup`, extensions: ["json"] }],
       });
       if (!path) return;
       await invoke("export_board", { path, data });
@@ -2185,7 +2186,7 @@ export default function App() {
       }
       const path = await save({
         defaultPath: fileName,
-        filters: [{ name: "NoteStash backup", extensions: ["json"] }],
+        filters: [{ name: `${BRAND} backup`, extensions: ["json"] }],
       });
       if (!path) return;
       await invoke("export_board", { path, data });
@@ -2262,7 +2263,7 @@ export default function App() {
     try {
       const path = await open({
         multiple: false,
-        filters: [{ name: "NoteStash backup", extensions: ["json"] }],
+        filters: [{ name: `${BRAND} backup`, extensions: ["json"] }],
       });
       if (!path || typeof path !== "string") return;
       if (!(await confirmDelete("Replace ALL your boards with this backup?", "Replace"))) return;
@@ -2412,7 +2413,7 @@ export default function App() {
           </button>
           <div className="brand">
             <span className="brand-mark">▦</span>
-            <h1>NoteStash</h1>
+            <h1>{BRAND}</h1>
             <button
               className="brand-theme"
               onClick={() => setTheme((t) => (t === "dark" ? "light" : "dark"))}
@@ -2778,7 +2779,7 @@ export default function App() {
                 <div className="danger-option-text">
                   <h3>Delete everything</h3>
                   <p>
-                    Resets NoteStash to a clean slate: all boards, columns, notes, labels, and
+                    Resets {BRAND} to a clean slate: all boards, columns, notes, labels, and
                     images are erased. This cannot be undone.
                   </p>
                 </div>
@@ -3001,15 +3002,15 @@ export default function App() {
           <span>Made by</span>
           <a className="link-eerie" onClick={link("https://eeriegoesd.com")}>EERIE</a>
           <span className="sep">|</span>
-          <a className="link-dim" onClick={link("https://support.eeriegoesd.com/report-issue/notestash")}>
+          <a className="link-dim" onClick={link(`https://support.eeriegoesd.com/report-issue/${SUPPORT_SLUG}`)}>
             Report Issue
           </a>
           <span className="sep">|</span>
-          <a className="link-dim" onClick={link("https://support.eeriegoesd.com/community/notestash")}>
+          <a className="link-dim" onClick={link(`https://support.eeriegoesd.com/community/${SUPPORT_SLUG}`)}>
             Discussions
           </a>
           <span className="sep">|</span>
-          <a className="link-dim" onClick={link("https://support.eeriegoesd.com/suggest-feature/notestash")}>
+          <a className="link-dim" onClick={link(`https://support.eeriegoesd.com/suggest-feature/${SUPPORT_SLUG}`)}>
             Feature Request
           </a>
         </div>
@@ -3263,7 +3264,7 @@ export default function App() {
               <label className="a-row">
                 <span className="a-row-text">
                   <span className="a-row-label">Show CPU and memory</span>
-                  <span className="a-row-desc">In the footer, for NoteStash only</span>
+                  <span className="a-row-desc">In the footer, for {BRAND} only</span>
                 </span>
                 <input
                   className="a-switch"
@@ -3339,15 +3340,15 @@ export default function App() {
             <div className="a-group">
               {aRow(
                 "Report Issue",
-                link("https://support.eeriegoesd.com/report-issue/notestash"),
+                link(`https://support.eeriegoesd.com/report-issue/${SUPPORT_SLUG}`),
                 { out: true }
               )}
-              {aRow("Discussions", link("https://support.eeriegoesd.com/community/notestash"), {
+              {aRow("Discussions", link(`https://support.eeriegoesd.com/community/${SUPPORT_SLUG}`), {
                 out: true,
               })}
               {aRow(
                 "Feature Request",
-                link("https://support.eeriegoesd.com/suggest-feature/notestash"),
+                link(`https://support.eeriegoesd.com/suggest-feature/${SUPPORT_SLUG}`),
                 { out: true }
               )}
               {/* AppGallery: a way to reach the developer, and the policy and
@@ -3374,7 +3375,7 @@ export default function App() {
             <div className="a-group">
               <div className="a-row">
                 <span className="a-row-text">
-                  <span className="a-row-label">NoteStash</span>
+                  <span className="a-row-label">{BRAND}</span>
                 </span>
                 <span className="a-row-value">v{__APP_VERSION__}</span>
               </div>
@@ -3444,7 +3445,7 @@ export default function App() {
               <label className="settings-row">
                 <span className="settings-text">
                   <span className="settings-label">Show CPU, memory and cache</span>
-                  <span className="settings-hint">In the footer, for NoteStash only</span>
+                  <span className="settings-hint">In the footer, for {BRAND} only</span>
                 </span>
                 <span className="settings-control">
                   <input
@@ -3560,9 +3561,9 @@ export default function App() {
       {welcome && (
         <div className="modal-overlay" onClick={dismissWelcome}>
           <div className="settings-modal" onClick={(e) => e.stopPropagation()}>
-            <h2 className="settings-title">Welcome to NoteStash</h2>
+            <h2 className="settings-title">Welcome to {BRAND}</h2>
             <p className="modal-text">
-              NoteStash works straight away, with no account. Everything you add is saved on this{" "}
+              {BRAND} works straight away, with no account. Everything you add is saved on this{" "}
               {IS_PHONE ? "device" : "computer"} and stays there.
             </p>
             <p className="modal-text">

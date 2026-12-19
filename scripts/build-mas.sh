@@ -11,8 +11,8 @@ APP_SIGN="A031462F3BA6A12574FDD4115E735CFA1F000875"     # Apple Distribution
 PKG_SIGN="C5F9A8C0534ADC8906B27DFACC19D3B9F884B9EB"     # 3rd Party Mac Developer Installer
 PROFILE="src-tauri/embedded.provisionprofile"
 OUT="src-tauri/target/universal-apple-darwin/release/bundle/macos"
-APP="$OUT/NoteStash.app"
-PKG="$OUT/NoteStash.pkg"
+APP="$OUT/Notecrate.app"
+PKG="$OUT/Notecrate.pkg"
 
 if [ ! -f "$PROFILE" ]; then
   echo "Missing $PROFILE: download the Mac App Store Connect profile and move it there first."

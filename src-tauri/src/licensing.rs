@@ -18,7 +18,7 @@ use tauri::AppHandle;
 
 /// Shown when the trial is over and a gated command is refused. Same text as
 /// TRIAL_ENDED in purchase.tsx.
-pub const TRIAL_ENDED: &str = "Your free trial has ended. Buy NoteStash to keep using it.";
+pub const TRIAL_ENDED: &str = "Your free trial has ended. Buy Notecrate to keep using it.";
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]

@@ -23,12 +23,12 @@ export const isMac =
 // iPhone and iPad (public/platform.js sets the class before the first render).
 export const isIOS = document.documentElement.classList.contains("ios");
 
-const APP_NAME = "NoteStash";
+import { APP_NAME } from "./brand";
 // Must match TRIAL_MS in licensing.rs.
 const TRIAL_DAYS = 7;
 const DAY_MS = 86400000;
 // Kept identical to TRIAL_ENDED and STORE_UNREACHABLE in licensing.rs.
-export const TRIAL_ENDED = "Your free trial has ended. Buy NoteStash to keep using it.";
+export const TRIAL_ENDED = `Your free trial has ended. Buy ${APP_NAME} to keep using it.`;
 const STORE_UNREACHABLE =
   "Can't connect to the App Store. Check your internet connection and try again.";
 const NO_PURCHASE = "No purchase found for this Apple ID.";

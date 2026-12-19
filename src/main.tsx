@@ -2,6 +2,9 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 import App from "./App";
 import "./android.css";
+import { APP_NAME } from "./brand";
+
+document.title = APP_NAME;
 
 // The desktop's typefaces. Phones (Android, iPhone, iPad) use the system's
 // own font and ask the internet for nothing.
