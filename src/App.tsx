@@ -12,6 +12,8 @@ import {
 import { invoke } from "@tauri-apps/api/core";
 import { save, open } from "@tauri-apps/plugin-dialog";
 import { openPath, openUrl } from "@tauri-apps/plugin-opener";
+import { addRow, emptyCopy, idOf, joinCopies, rowsIn } from "./joinCopies";
+import type { Copy } from "./joinCopies";
 import "./App.css";
 import { APP_NAME as BRAND, SUPPORT_SLUG } from "./brand";
 import { BuyPage, isMac, PurchaseAlert, storeBuild, TRIAL_ENDED, TrialBar, usePurchase } from "./purchase";
@@ -628,6 +630,98 @@ function normalizeWorkspace(raw: any): Workspace {
   return makeDefaultWorkspace();
 }
 
+// ── Joining the copies of two devices ──
+// Every board, column and note as a row, so a note that was moved, archived or
+// edited on one device is matched with itself wherever it now is.
+function workspaceRows(ws: Workspace): Copy {
+  const copy = emptyCopy();
+  for (const { id, columns, ...board } of ws.boards) {
+    const boardKey = addRow(copy, id, board, { under: "#boards" });
+    for (const { id, cards, ...column } of columns) {
+      const colKey = addRow(copy, id, column, { under: boardKey });
+      for (const { id, ...card } of cards) addRow(copy, id, card, { under: colKey });
+    }
+  }
+  for (const { card, ...from } of ws.archived) {
+    const { id, ...rest } = card;
+    addRow(copy, id, rest, { under: "#archived", ...from });
+  }
+  return copy;
+}
+
+/** A first board nobody has touched yet: every install starts with its own. */
+function untouchedFirstBoard(board: Board): boolean {
+  const plain = (b: Board) =>
+    JSON.stringify([
+      b.title,
+      b.columns.map((c) => [c.title, c.cards.map((n) => [n.title, n.body, n.label, n.images.length])]),
+    ]);
+  return plain(board) === plain(makeFirstBoard());
+}
+
+/**
+ * Two devices' workspaces in one. `base` is the one both started from, null
+ * when that is not known, which keeps everything either side has.
+ */
+function joinWorkspaces(
+  base: Workspace | null,
+  mine: Workspace,
+  theirs: Workspace,
+  mineWins: boolean
+): { workspace: Workspace; clashes: number } {
+  let ours = mine;
+  if (!base) {
+    const known = new Set(theirs.boards.map((b) => b.id));
+    ours = { ...mine, boards: mine.boards.filter((b) => known.has(b.id) || !untouchedFirstBoard(b)) };
+  }
+  const { copy, clashes } = joinCopies(
+    base && workspaceRows(base),
+    workspaceRows(ours),
+    workspaceRows(theirs),
+    {
+      mineWins,
+      quiet: ["coverX", "coverY", "coverZoom", "imageMeta", "orig", "size", "view", "createdAt"],
+      latest: ["updatedAt"],
+    }
+  );
+  const boards = rowsIn(copy, "#boards").map(([boardKey, board]) => ({
+    id: idOf(boardKey),
+    ...board.data,
+    columns: rowsIn(copy, boardKey).map(([colKey, column]) => ({
+      id: idOf(colKey),
+      ...column.data,
+      cards: rowsIn(copy, colKey).map(([key, card]) => ({ id: idOf(key), ...card.data })),
+    })),
+  }));
+  const archived = rowsIn(copy, "#archived").map(([key, { data, place }]) => {
+    const { under: _, ...from } = place;
+    return { card: { id: idOf(key), ...data }, ...from };
+  });
+  const labels = { ...theirs.labels };
+  for (const color of Object.keys(mine.labels)) {
+    const changedThere = base && theirs.labels[color] !== base.labels[color];
+    const changedHere = base ? mine.labels[color] !== base.labels[color] : mineWins;
+    if (changedHere && (!changedThere || mineWins)) labels[color] = mine.labels[color];
+  }
+  const joined = { ...theirs, boards, archived, labels, activeBoardId: mine.activeBoardId };
+  return { workspace: normalizeWorkspace(boards.length ? joined : theirs), clashes };
+}
+
+/**
+ * A workspace written out the same way every time, to tell whether two copies
+ * differ. Which board is open is each device's own business and left out.
+ */
+const canonText = (ws: Workspace) => JSON.stringify({ ...normalizeWorkspace(ws), activeBoardId: "" });
+
+function parseWorkspace(text: string): Workspace | null {
+  try {
+    const raw = JSON.parse(text);
+    return raw && typeof raw === "object" ? normalizeWorkspace(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
 type DragCard = { cardId: string; fromColId: string };
 type DropTarget = { colId: string; beforeCardId: string | null };
 // Live column drag: `from`/`to` are indices, `delta` is the lifted column's
@@ -716,8 +810,22 @@ export default function App() {
   );
 
   const loadedRef = useRef(false);
+  // The same, as state: syncing waits for the saved boards to be on screen.
+  const [loaded, setLoaded] = useState(false);
+  // True once the saved boards were really read. A missing or damaged file is a
+  // fresh start, never a sign that everything was deleted here.
+  const hadFileRef = useRef(false);
+  // What the board file holds (canonText), and the saves still on their way.
+  const diskRef = useRef("");
+  const writeChain = useRef<Promise<unknown>>(Promise.resolve());
+  // When something was last changed here, to settle a field changed on both sides.
+  const editedRef = useRef(0);
   // The server's own write time for the copy this device last saw.
   const serverStampRef = useRef(0);
+  // The workspace both sides last agreed on (canonText), empty when not known.
+  const lastSyncedRef = useRef("");
+  // One upload or download at a time.
+  const syncChain = useRef<Promise<void>>(Promise.resolve());
   const syncCodeRef = useRef("");
   syncCodeRef.current = syncCode;
   const workspaceRef = useRef<Workspace | null>(null);
@@ -744,11 +852,18 @@ export default function App() {
     (async () => {
       try {
         const raw = await invoke<string>("load_board");
-        if (raw && raw.trim()) setWorkspace(normalizeWorkspace(JSON.parse(raw)));
+        if (raw && raw.trim()) {
+          const saved = normalizeWorkspace(JSON.parse(raw));
+          hadFileRef.current = true;
+          diskRef.current = canonText(saved);
+          workspaceRef.current = saved;
+          setWorkspace(saved);
+        }
       } catch {
         // not running under Tauri, or nothing saved yet — keep default
       } finally {
         loadedRef.current = true;
+        setLoaded(true);
       }
     })();
   }, []);
@@ -766,22 +881,35 @@ export default function App() {
     void planCompression();
   }, [showSettings, refreshCache]);
 
+  // Write the boards out, one save at a time and in order. Answers whether they
+  // reached the disk.
+  const writeBoard = useCallback((ws: Workspace): Promise<boolean> => {
+    const job = writeChain.current.then(async () => {
+      try {
+        await invoke("save_board", { data: JSON.stringify(ws) });
+        diskRef.current = canonText(ws);
+        return true;
+      } catch (e) {
+        if (String(e).includes(TRIAL_ENDED)) {
+          window.dispatchEvent(new Event("notestash-trial-over"));
+        }
+        return false;
+      }
+    });
+    writeChain.current = job;
+    return job;
+  }, []);
+
   // ── Autosave (debounced) whenever the workspace changes ──
   useEffect(() => {
     if (!loadedRef.current) return;
     const t = setTimeout(() => {
       // Images and PDFs are written elsewhere, but attaching one also changes
       // the board, so this one place covers every write.
-      invoke("save_board", { data: JSON.stringify(workspace) })
-        .then(refreshCache)
-        .catch((e) => {
-          if (String(e).includes(TRIAL_ENDED)) {
-            window.dispatchEvent(new Event("notestash-trial-over"));
-          }
-        });
+      void writeBoard(workspace).then((ok) => ok && refreshCache());
     }, 300);
     return () => clearTimeout(t);
-  }, [workspace, refreshCache]);
+  }, [workspace, refreshCache, writeBoard]);
 
   // ── Remember small UI preferences across restarts ──
   useEffect(() => {
@@ -887,103 +1015,201 @@ export default function App() {
     invoke<string>("sync_email").then(setSyncEmail).catch(() => {});
   }, []);
 
-  /**
-   * Take whatever the server has. The board on screen is parked as a conflict
-   * file first, so a device that was working offline never loses its work.
-   */
-  const takeServerWorkspace = useCallback(async (text: string, stamp: number) => {
-    let parsed: Workspace;
-    try {
-      parsed = normalizeWorkspace(JSON.parse(text));
-    } catch {
-      return;
-    }
-    await invoke("park_conflict", { data: JSON.stringify(workspaceRef.current) }).catch(() => {});
-    serverStampRef.current = stamp;
-    setWorkspace(parsed);
+  const queueSync = useCallback((job: () => Promise<void>) => {
+    syncChain.current = syncChain.current.then(job, job);
+    return syncChain.current;
   }, []);
 
-  /** Fetch the board from the server and use it when it is newer than ours. */
+  /**
+   * Note which workspace this device and the server last agreed on. It is kept
+   * on disk, so that after a restart, or days offline, a change made here can
+   * still be told from one made on another device. Only stored once the board
+   * file holds this device's side: a newer note next to an older file would make
+   * the missing part look deleted.
+   */
+  const rememberSync = useCallback(async (text: string, stamp: number, stored: boolean) => {
+    serverStampRef.current = stamp;
+    lastSyncedRef.current = text;
+    if (!stored) return;
+    await invoke("set_sync_base", { code: syncCodeRef.current, text, stamp }).catch(() => {});
+  }, []);
+
+  /**
+   * Join the server's workspace with the one on screen. Whatever either device
+   * added, changed, moved or deleted since they last agreed is kept. Only a
+   * field changed on both has to lose one side; this device's copy is then
+   * parked as a conflict file first. Returns true when this device had something
+   * of its own to add.
+   */
+  const takeServerWorkspace = useCallback(
+    async (theirs: Workspace, stamp: number): Promise<boolean> => {
+      const mine = workspaceRef.current ?? theirs;
+      const base = lastSyncedRef.current ? parseWorkspace(lastSyncedRef.current) : null;
+      const { workspace: next, clashes } = joinWorkspaces(
+        base,
+        mine,
+        theirs,
+        editedRef.current > stamp
+      );
+      workspaceRef.current = next;
+      setWorkspace(next);
+      if (clashes > 0) {
+        await invoke("park_conflict", { data: JSON.stringify(mine) }).catch(() => {});
+      }
+      const theirText = canonText(theirs);
+      await rememberSync(theirText, stamp, await writeBoard(next));
+      return canonText(next) !== theirText;
+    },
+    [rememberSync, writeBoard]
+  );
+
+  /** Fetch the boards from the server and join in whatever changed there. */
   const pullWorkspace = useCallback(
-    async (announce: boolean) => {
-      const code = syncCodeRef.current;
-      if (!code) return;
-      setSyncState("busy");
-      try {
-        const res = await fetch(`${SYNC_URL}?code=${code}`);
-        if (res.status === 404) {
-          // Nothing up there yet; the next save puts this device's board online.
-          serverStampRef.current = 0;
-          setSyncState("idle");
-          return;
-        }
-        if (!res.ok) throw new Error(String(res.status));
-        const body = (await res.json()) as { data: string; updatedAt: number };
-        if (body.updatedAt !== serverStampRef.current) {
-          await takeServerWorkspace(body.data, body.updatedAt);
-          if (announce) flash("Brought down from your other device");
-        }
-        setSyncState("idle");
-      } catch {
-        setSyncState("failed");
-      }
-    },
-    [takeServerWorkspace, flash]
-  );
-
-  /** Send the board up. A refusal means another device got there first. */
-  const pushWorkspace = useCallback(
-    async (data: Workspace) => {
-      const code = syncCodeRef.current;
-      if (!code) return;
-      setSyncState("busy");
-      try {
-        const res = await fetch(SYNC_URL, {
-          method: "PUT",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({
-            code,
-            data: JSON.stringify(data),
-            base: serverStampRef.current,
-          }),
-        });
-        if (res.status === 409) {
+    (announce: boolean) =>
+      queueSync(async () => {
+        const code = syncCodeRef.current;
+        if (!code) return;
+        setSyncState("busy");
+        try {
+          const res = await fetch(`${SYNC_URL}?code=${code}`);
+          if (res.status === 404) {
+            // Nothing up there yet; the next save puts this device's board online.
+            serverStampRef.current = 0;
+            lastSyncedRef.current = "";
+            await invoke("clear_sync_base").catch(() => {});
+            setSyncState("idle");
+            return;
+          }
+          if (!res.ok) throw new Error(String(res.status));
           const body = (await res.json()) as { data: string; updatedAt: number };
-          await takeServerWorkspace(body.data, body.updatedAt);
-          flash("Your other device had newer work, so that version was loaded");
+          if (code !== syncCodeRef.current) return;
+          if (body.updatedAt !== serverStampRef.current) {
+            const theirs = parseWorkspace(body.data);
+            if (!theirs) throw new Error("unreadable");
+            const theirText = canonText(theirs);
+            const mine = workspaceRef.current ? canonText(workspaceRef.current) : "";
+            if (theirText === lastSyncedRef.current || theirText === mine) {
+              await writeChain.current;
+              await rememberSync(theirText, body.updatedAt, diskRef.current === mine);
+            } else {
+              const added = await takeServerWorkspace(theirs, body.updatedAt);
+              if (added) flash("Joined with the changes from your other device");
+              else if (announce) flash("Brought down from your other device");
+            }
+          }
           setSyncState("idle");
-          return;
+        } catch {
+          setSyncState("failed");
         }
-        if (!res.ok) throw new Error(String(res.status));
-        const body = (await res.json()) as { updatedAt: number };
-        serverStampRef.current = body.updatedAt;
-        setSyncState("idle");
-      } catch {
-        // Offline, or the service is down. The board is safe on this device
-        // and goes up the next time something changes.
-        setSyncState("failed");
-      }
-    },
-    [takeServerWorkspace, flash]
+      }),
+    [queueSync, rememberSync, takeServerWorkspace, flash]
   );
 
-  // Signing in, or opening the app already signed in, starts by taking
-  // whatever the other devices have done.
+  /**
+   * Send the boards up when they differ from what the server last had. A refusal
+   * means another device got there first: its boards are joined with these, and
+   * the two together go up.
+   */
+  const pushWorkspace = useCallback(
+    () =>
+      queueSync(async () => {
+        const code = syncCodeRef.current;
+        if (!code || !loadedRef.current) return;
+        for (let attempt = 0; attempt < 4; attempt++) {
+          const data = workspaceRef.current;
+          if (!data) return;
+          const mine = canonText(data);
+          if (mine === lastSyncedRef.current) {
+            setSyncState("idle");
+            return;
+          }
+          setSyncState("busy");
+          try {
+            // Whether the file already holds what is about to go up.
+            await writeChain.current;
+            const stored = diskRef.current === mine;
+            const res = await fetch(SYNC_URL, {
+              method: "PUT",
+              headers: { "content-type": "application/json" },
+              body: JSON.stringify({
+                code,
+                data: JSON.stringify(data),
+                base: serverStampRef.current,
+              }),
+            });
+            if (code !== syncCodeRef.current) return;
+            if (res.status === 409) {
+              const body = (await res.json()) as { data: string; updatedAt: number };
+              const theirs = parseWorkspace(body.data);
+              if (!theirs) throw new Error("unreadable");
+              const theirText = canonText(theirs);
+              if (theirText === mine) {
+                // The server already has exactly this.
+                await rememberSync(theirText, body.updatedAt, stored);
+              } else if (theirText === lastSyncedRef.current) {
+                // Only the write time moved; nothing else changed there.
+                serverStampRef.current = body.updatedAt;
+              } else {
+                const added = await takeServerWorkspace(theirs, body.updatedAt);
+                flash(
+                  added
+                    ? "Joined with the changes from your other device"
+                    : "Brought down from your other device"
+                );
+              }
+              continue;
+            }
+            if (!res.ok) throw new Error(String(res.status));
+            const body = (await res.json()) as { updatedAt: number };
+            await rememberSync(mine, body.updatedAt, stored);
+            setSyncState("idle");
+            return;
+          } catch {
+            // Offline, or the service is down. The board is safe on this device
+            // and goes up the next time something changes.
+            setSyncState("failed");
+            return;
+          }
+        }
+        // Another device kept saving in between; the next change tries again.
+        setSyncState("failed");
+      }),
+    [queueSync, rememberSync, takeServerWorkspace, flash]
+  );
+
+  // Signing in, or opening the app already signed in, starts by joining
+  // whatever the other devices have done. The copy both sides last agreed on
+  // comes off the disk first: without it a change made here while the app was
+  // closed or offline looks the same as one the server has not got rid of.
   useEffect(() => {
-    if (!syncCode) {
-      setSyncState("off");
+    if (!syncCode || !loaded) {
+      if (!syncCode) setSyncState("off");
       return;
     }
-    serverStampRef.current = 0;
+    void queueSync(async () => {
+      serverStampRef.current = 0;
+      lastSyncedRef.current = "";
+      if (!hadFileRef.current) return;
+      const base = await invoke<{ text: string; stamp: number; edited: number }>("sync_base", {
+        code: syncCode,
+      }).catch(() => null);
+      if (!base) return;
+      editedRef.current = Math.max(editedRef.current, base.edited);
+      const agreed = base.text ? parseWorkspace(base.text) : null;
+      if (!agreed) return;
+      serverStampRef.current = base.stamp;
+      lastSyncedRef.current = canonText(agreed);
+    });
     pullWorkspace(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [syncCode]);
+  }, [syncCode, loaded]);
 
   // Uploading waits longer than saving to disk, so a burst of typing becomes
   // one upload rather than dozens.
   useEffect(() => {
     if (!loadedRef.current || !syncCode) return;
-    const id = window.setTimeout(() => pushWorkspace(workspace), 4000);
+    if (canonText(workspace) !== lastSyncedRef.current) editedRef.current = Date.now();
+    const id = window.setTimeout(pushWorkspace, 4000);
     return () => window.clearTimeout(id);
   }, [workspace, syncCode, pushWorkspace]);
 
@@ -991,7 +1217,7 @@ export default function App() {
   useEffect(() => {
     if (!syncCode) return;
     const onBlur = () => {
-      if (workspaceRef.current) pushWorkspace(workspaceRef.current);
+      pushWorkspace();
     };
     const onFocus = () => pullWorkspace(true);
     window.addEventListener("blur", onBlur);
@@ -1168,7 +1394,9 @@ export default function App() {
     await invoke("set_sync_email", { email: "" }).catch(() => {});
     setSyncCode("");
     setSyncEmail("");
+    await invoke("clear_sync_base").catch(() => {});
     serverStampRef.current = 0;
+    lastSyncedRef.current = "";
     flash("Signed out on this device");
   };
 
@@ -1198,7 +1426,9 @@ export default function App() {
         await invoke("set_sync_email", { email: "" }).catch(() => {});
         setSyncCode("");
         setSyncEmail("");
+        await invoke("clear_sync_base").catch(() => {});
         serverStampRef.current = 0;
+        lastSyncedRef.current = "";
         flash("Account deleted");
       } catch (e) {
         flash(e instanceof Error ? e.message : "Could not reach the sync service", true);

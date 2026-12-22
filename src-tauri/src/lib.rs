@@ -105,6 +105,72 @@ fn park_conflict(app: tauri::AppHandle, data: String) -> Result<String, String> 
     Ok(path.to_string_lossy().to_string())
 }
 
+/// The board this device and the server last agreed on. Kept between runs, so
+/// a change made here while the app was closed or offline can be told from one
+/// made on another device.
+#[derive(Serialize, Deserialize, Default)]
+struct SyncBase {
+    /// The account it belongs to; another account's copy says nothing here.
+    #[serde(default)]
+    code: String,
+    /// The server's write time for that copy.
+    #[serde(default)]
+    stamp: u64,
+    #[serde(default)]
+    text: String,
+    /// When this device's own board was last written. Not stored, only answered.
+    #[serde(default)]
+    edited: u64,
+}
+
+fn sync_base_path(app: &tauri::AppHandle) -> Result<PathBuf, String> {
+    Ok(data_root(app)?.join("sync.base.json"))
+}
+
+/// The last agreed copy for this account, or an empty one. Also empty when the
+/// board file itself is missing: that is a fresh start, not a board with
+/// everything deleted.
+#[tauri::command]
+fn sync_base(app: tauri::AppHandle, code: String) -> SyncBase {
+    let edited = board_path(&app).ok()
+        .and_then(|p| std::fs::metadata(p).ok())
+        .and_then(|m| m.modified().ok())
+        .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+        .map(|d| d.as_millis() as u64)
+        .unwrap_or(0);
+    let stored = sync_base_path(&app)
+        .ok()
+        .and_then(|p| std::fs::read_to_string(p).ok())
+        .and_then(|s| serde_json::from_str::<SyncBase>(&s).ok())
+        .unwrap_or_default();
+    if edited == 0 || stored.code != code {
+        return SyncBase { edited, ..Default::default() };
+    }
+    SyncBase { edited, ..stored }
+}
+
+/// Store the copy both sides now agree on. Written beside and moved into place,
+/// so a crash cannot leave half of it.
+#[tauri::command]
+fn set_sync_base(app: tauri::AppHandle, code: String, text: String, stamp: u64) -> Result<(), String> {
+    let path = sync_base_path(&app)?;
+    let out = serde_json::to_string(&SyncBase { code, stamp, text, edited: 0 })
+        .map_err(|e| format!("cannot write the sync copy: {e}"))?;
+    let tmp = path.with_extension("json.tmp");
+    std::fs::write(&tmp, out).map_err(|e| format!("cannot save the sync copy: {e}"))?;
+    std::fs::rename(&tmp, &path).map_err(|e| format!("cannot replace the sync copy: {e}"))
+}
+
+/// Forget it: signed out, or the server has nothing stored.
+#[tauri::command]
+fn clear_sync_base(app: tauri::AppHandle) -> Result<(), String> {
+    let path = sync_base_path(&app)?;
+    if path.exists() {
+        std::fs::remove_file(&path).map_err(|e| format!("cannot remove the sync copy: {e}"))?;
+    }
+    Ok(())
+}
+
 /// Resolve the path to the board file inside the app data directory,
 /// creating the directory if it does not exist yet.
 fn board_path(app: &tauri::AppHandle) -> Result<PathBuf, String> {
@@ -698,6 +764,9 @@ pub fn run() {
             sync_email,
             set_sync_email,
             park_conflict,
+            sync_base,
+            set_sync_base,
+            clear_sync_base,
             usage,
             cache_size,
             set_window_theme,
