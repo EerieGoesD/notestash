@@ -1,6 +1,6 @@
 [package]
 name = "notestash"
-version = "1.0.3"
+version = "1.0.4"
 description = "A fast, local note board"
 authors = ["EERIE"]
 edition = "2021"

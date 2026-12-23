@@ -52,8 +52,8 @@ targets:
           - UIInterfaceOrientationPortraitUpsideDown
           - UIInterfaceOrientationLandscapeLeft
           - UIInterfaceOrientationLandscapeRight
-        CFBundleShortVersionString: 1.0.3
-        CFBundleVersion: "1"
+        CFBundleShortVersionString: 1.0.4
+        CFBundleVersion: "2"
     entitlements:
       path: notestash_iOS/notestash_iOS.entitlements
     scheme:
