@@ -66,6 +66,9 @@ export function useBack(open: boolean, close: () => void) {
 // AppGallery; everything else is the same as the Google Play build.
 export const IS_HUAWEI =
   IS_ANDROID && (window as unknown as { __NS_STORE__?: string }).__NS_STORE__ === "huawei";
+// The Amazon Appstore build (Fire tablets), also 7 days.
+export const IS_AMAZON =
+  IS_ANDROID && (window as unknown as { __NS_STORE__?: string }).__NS_STORE__ === "amazon";
 // AppGallery asks for a way to reach the developer inside an app that sells
 // anything (Settings > Support > Contact Support).
 export const SUPPORT_EMAIL = "eeriegoesd@gmail.com";
@@ -74,9 +77,9 @@ export const TERMS_URL = "https://eeriegoesd.com/terms/notestash/";
 
 const APP_NAME = "NoteStash";
 // MUST match TRIAL_MS in src-tauri/src/licensing_android.rs.
-const TRIAL_DAYS = IS_HUAWEI ? 7 : 15;
+const TRIAL_DAYS = IS_HUAWEI || IS_AMAZON ? 7 : 15;
 const DAY_MS = 86400000;
-const STORE_NAME = IS_HUAWEI ? "AppGallery" : "Google Play";
+const STORE_NAME = IS_HUAWEI ? "AppGallery" : IS_AMAZON ? "the Amazon Appstore" : "Google Play";
 // The same string is defined in licensing_android.rs; keep the two identical.
 const STORE_UNREACHABLE = `Can't connect to ${STORE_NAME}. Check your internet connection and try again.`;
 const CANCEL_NOTE = "Purchase canceled.";
@@ -334,6 +337,8 @@ export function useGooglePlay(say: (text: string, bad?: boolean) => void) {
           ? "Purchase restored."
           : IS_HUAWEI
             ? "No purchase found for this HUAWEI ID."
+            : IS_AMAZON
+            ? "No purchase found for this Amazon account."
             : "No purchase found for this Google account.",
         true
       );

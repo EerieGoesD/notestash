@@ -18,7 +18,7 @@ import "./App.css";
 import { APP_NAME as BRAND, SUPPORT_SLUG } from "./brand";
 import { BuyPage, isMac, PurchaseAlert, storeBuild, TRIAL_ENDED, TrialBar, usePurchase } from "./purchase";
 import {
-  AI, GpCard, GpPage, IS_ANDROID, IS_IOS, IS_PHONE, IS_HUAWEI, PRIVACY_URL, SUPPORT_EMAIL, TERMS_URL, useBack, useGooglePlay,
+  AI, GpCard, GpPage, IS_ANDROID, IS_IOS, IS_PHONE, IS_HUAWEI, IS_AMAZON, PRIVACY_URL, SUPPORT_EMAIL, TERMS_URL, useBack, useGooglePlay,
 } from "./android";
 
 // ── Account sync ────────────────────────────────────────────────────
@@ -3583,9 +3583,9 @@ export default function App() {
               )}
               {/* AppGallery: a way to reach the developer, and the policy and
                   terms, inside the app (Review Guidelines, paid items). */}
-              {IS_HUAWEI && aRow("Contact Support", link("mailto:" + SUPPORT_EMAIL), { desc: SUPPORT_EMAIL })}
-              {IS_HUAWEI && aRow("Privacy Policy", link(PRIVACY_URL), { out: true })}
-              {IS_HUAWEI && aRow("Terms of Use", link(TERMS_URL), { out: true })}
+              {(IS_HUAWEI || IS_AMAZON) && aRow("Contact Support", link("mailto:" + SUPPORT_EMAIL), { desc: SUPPORT_EMAIL })}
+              {(IS_HUAWEI || IS_AMAZON) && aRow("Privacy Policy", link(PRIVACY_URL), { out: true })}
+              {(IS_HUAWEI || IS_AMAZON) && aRow("Terms of Use", link(TERMS_URL), { out: true })}
             </div>
             {/* No outside payment link in the App Store build (Guideline 3.1.1). */}
             {!IS_IOS && (

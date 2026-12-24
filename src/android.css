@@ -955,3 +955,10 @@ html.phone .trial-bar-text { white-space: normal; line-height: 1.3; }
   html.ios .cards, html.ios .archive-view, html.ios .danger-view { padding-left: max(16px, calc(50% - 380px)); padding-right: max(16px, calc(50% - 380px)); }
   html.ios .a-search-head, html.ios .a-search-list { width: 100%; max-width: 760px; margin: 0 auto; box-sizing: border-box; }
 }
+
+/* Fire tablets carry an older web view without :has(): the full pages fill
+   the screen and the cards keep the 20px round them, as the rules above. */
+@supports not selector(:has(a)) {
+  html.phone .modal-overlay { padding: 0; }
+  html.phone .modal-overlay > :not(.modal) { margin: 20px; }
+}

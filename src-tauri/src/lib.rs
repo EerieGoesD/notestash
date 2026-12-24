@@ -705,17 +705,17 @@ pub fn run() {
     }
     // Google Play's purchase, and the fs plugin, which is the only way to
     // write to the address Android's save box hands back.
-    #[cfg(all(target_os = "android", not(huawei)))]
+    #[cfg(all(target_os = "android", not(any(huawei, amazon))))]
     {
         builder = builder
             .plugin(tauri_plugin_iap::init())
             .plugin(tauri_plugin_fs::init());
     }
     // The AppGallery build: HUAWEI IAP in place of Google Play's.
-    #[cfg(all(target_os = "android", huawei))]
+    #[cfg(all(target_os = "android", any(huawei, amazon)))]
     {
         builder = builder
-            .plugin(licensing::huawei::init())
+            .plugin(licensing::other_store::init())
             .plugin(tauri_plugin_fs::init());
     }
     builder

@@ -44,3 +44,6 @@ src-tauri/embedded.provisionprofile
 *.p8
 *.p12
 .env
+
+# The app's public key from Amazon's console, for the Amazon Appstore build.
+src-tauri/gen/android/amazon/src/main/assets/AppstoreAuthenticationKey.pem
